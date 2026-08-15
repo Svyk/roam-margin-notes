@@ -1,32 +1,41 @@
 export const SETTING_IDS = Object.freeze({
-  includeTimestamp: "include-timestamp",
+  enabled: "show-margin-notes",
 });
 
 export async function initializeSettings(extensionAPI) {
   if (
     extensionAPI.settings.canSet !== false
-    && extensionAPI.settings.get(SETTING_IDS.includeTimestamp) == null
+    && extensionAPI.settings.get(SETTING_IDS.enabled) == null
   ) {
-    await extensionAPI.settings.set(SETTING_IDS.includeTimestamp, true);
+    await extensionAPI.settings.set(SETTING_IDS.enabled, true);
   }
 }
 
-export function createSettingsPanel() {
+export function createSettingsPanel(onEnabledChange) {
   return {
-    tabTitle: "Example Extension",
+    tabTitle: "Margin Notes",
     settings: [
       {
-        id: SETTING_IDS.includeTimestamp,
-        name: "Include timestamp",
-        description: "Include the current time in the example command's console greeting.",
+        id: SETTING_IDS.enabled,
+        name: "Show margin notes",
+        description: "Display #sidenote child blocks as muted notes in the page margin.",
         action: {
           type: "switch",
           onChange: (event) => {
-            console.info("[example-extension] Include timestamp:", event.target.checked);
+            const enabled = event.target.checked;
+            if (typeof onEnabledChange === "function") {
+              try {
+                const result = onEnabledChange(enabled);
+                if (result && typeof result.then === "function") void result.catch((error) => {
+                  console.warn("[roam-margin-notes] onEnabledChange failed", error);
+                });
+              } catch (error) {
+                console.warn("[roam-margin-notes] onEnabledChange failed", error);
+              }
+            }
           },
         },
       },
     ],
   };
 }
-

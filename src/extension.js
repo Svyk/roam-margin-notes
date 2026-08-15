@@ -1,8 +1,10 @@
 import { createLifecycle } from "./lifecycle.js";
-import { installExampleFeature } from "./feature.js";
-import { createSettingsPanel, initializeSettings } from "./settings.js";
+import { createSettingsPanel, initializeSettings, SETTING_IDS } from "./settings.js";
+import { installCommands } from "./commands.js";
+import { installDisplay, refresh, teardownDisplay } from "./overlay.js";
 
 let activeLifecycle = null;
+let onEnabledChangeRegistered = null;
 
 export async function onload({ extensionAPI, extension }) {
   if (!extensionAPI) throw new TypeError("Roam did not provide extensionAPI");
@@ -10,18 +12,31 @@ export async function onload({ extensionAPI, extension }) {
 
   const lifecycle = createLifecycle();
   activeLifecycle = lifecycle;
+  const roamAlphaAPI = typeof window !== "undefined" ? window.roamAlphaAPI : undefined;
   try {
     await initializeSettings(extensionAPI);
-    await lifecycle.settingsPanel(extensionAPI, createSettingsPanel());
-    await installExampleFeature({ extensionAPI, lifecycle });
-    console.info(`[example-extension] Loaded v${extension?.version || "development"}`);
+
+    onEnabledChangeRegistered = async (enabled) => {
+      if (enabled) {
+        refresh(extensionAPI, lifecycle);
+      } else {
+        teardownDisplay();
+      }
+    };
+
+    await lifecycle.settingsPanel(extensionAPI, createSettingsPanel(onEnabledChangeRegistered));
+    await installCommands({ extensionAPI, roamAlphaAPI, lifecycle });
+
+    const enabled = extensionAPI.settings.get(SETTING_IDS.enabled);
+    if (enabled !== false && typeof document !== "undefined") installDisplay({ extensionAPI, lifecycle });
+
+    console.info(`[roam-margin-notes] Loaded v${extension?.version || "development"}`);
   } catch (error) {
     if (activeLifecycle === lifecycle) activeLifecycle = null;
     await lifecycle.dispose().catch((cleanupError) => console.error(cleanupError));
     throw error;
   }
 
-  // Roam invokes this cleanup immediately before onunload.
   return async () => {
     if (activeLifecycle === lifecycle) activeLifecycle = null;
     await lifecycle.dispose();
@@ -31,9 +46,9 @@ export async function onload({ extensionAPI, extension }) {
 export async function onunload() {
   const lifecycle = activeLifecycle;
   activeLifecycle = null;
+  onEnabledChangeRegistered = null;
   if (lifecycle) await lifecycle.dispose();
-  console.info("[example-extension] Unloaded");
+  console.info("[roam-margin-notes] Unloaded");
 }
 
 export default { onload, onunload };
-

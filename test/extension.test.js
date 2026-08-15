@@ -6,8 +6,24 @@ import extension from "../src/extension.js";
 function fakeExtensionApi() {
   const values = new Map();
   const calls = [];
+  const commandPalette = {
+    addCommand: async ({ label }) => { calls.push(["command:add", label]); return null; },
+    removeCommand: async ({ label }) => { calls.push(["command:remove", label]); return null; },
+  };
+  const slashCommands = new Map();
+  const slashCommand = {
+    addCommand: async ({ label, handler }) => { slashCommands.set(label, handler); calls.push(["slash:add", label]); return null; },
+    removeCommand: async ({ label }) => { slashCommands.delete(label); calls.push(["slash:remove", label]); return null; },
+  };
+  const blockContextMenuCommands = new Map();
+  const blockContextMenu = {
+    addCommand: async ({ label, onClick }) => { blockContextMenuCommands.set(label, onClick); calls.push(["menu:add", label]); return null; },
+    removeCommand: async ({ label }) => { blockContextMenuCommands.delete(label); calls.push(["menu:remove", label]); return null; },
+  };
   return {
     calls,
+    slashCommands,
+    blockContextMenuCommands,
     settings: {
       canSet: true,
       get: (key) => values.get(key) ?? null,
@@ -17,10 +33,11 @@ function fakeExtensionApi() {
       },
     },
     ui: {
-      commandPalette: {
-        addCommand: async ({ label }) => { calls.push(["command:add", label]); return null; },
-        removeCommand: async ({ label }) => { calls.push(["command:remove", label]); return null; },
-      },
+      commandPalette,
+      slashCommand,
+      blockContextMenu,
+      getFocusedBlock: () => null,
+      setBlockFocusAndSelection: async () => null,
     },
   };
 }
@@ -30,30 +47,66 @@ test("extension exports the Roam lifecycle contract and survives repeated unload
   assert.equal(typeof extension.onunload, "function");
 
   const api = fakeExtensionApi();
+  globalThis.window = globalThis.window || {};
+  globalThis.window.roamAlphaAPI = {
+    util: { generateUID: () => "uid1" },
+    data: {
+      block: {
+        create: async () => null,
+        update: async () => null,
+        get: async () => ({ string: "" }),
+      },
+    },
+  };
+
   const cleanup = await extension.onload({ extensionAPI: api, extension: { version: "test" } });
   assert.equal(typeof cleanup, "function");
   await cleanup();
   await extension.onunload();
   await extension.onunload();
 
-  assert.equal(api.calls.filter(([name]) => name === "command:add").length, 1);
-  assert.equal(api.calls.filter(([name]) => name === "command:remove").length, 1);
-  assert.deepEqual(api.calls.slice(0, 3), [
-    ["setting:set", "include-timestamp", true],
-    ["panel:create", "Example Extension"],
-    ["command:add", "Example Extension: Say hello"],
+  assert.equal(api.calls.filter(([name]) => name === "command:add").length, 3);
+  assert.equal(api.calls.filter(([name]) => name === "command:remove").length, 3);
+  assert.equal(api.slashCommands.size, 0);
+  assert.equal(api.blockContextMenuCommands.size, 0);
+  assert.deepEqual(api.calls.slice(0, 4), [
+    ["setting:set", "show-margin-notes", true],
+    ["panel:create", "Margin Notes"],
+    ["command:add", "Margin Notes: Add sidenote"],
+    ["command:add", "Margin Notes: Toggle sidenote"],
   ]);
 });
 
 test("a second load disposes the previous runtime before registering again", async () => {
   const firstApi = fakeExtensionApi();
   const secondApi = fakeExtensionApi();
+  globalThis.window = globalThis.window || {};
+  globalThis.window.roamAlphaAPI = {
+    util: { generateUID: () => "uid2" },
+    data: { block: { create: async () => null, update: async () => null, get: async () => ({ string: "" }) } },
+  };
 
   await extension.onload({ extensionAPI: firstApi, extension: { version: "one" } });
   const cleanup = await extension.onload({ extensionAPI: secondApi, extension: { version: "two" } });
 
-  assert.equal(firstApi.calls.filter(([name]) => name === "command:remove").length, 1);
-  assert.equal(secondApi.calls.filter(([name]) => name === "command:add").length, 1);
+  assert.equal(firstApi.calls.filter(([name]) => name === "command:remove").length, 3);
+  assert.equal(secondApi.calls.filter(([name]) => name === "command:add").length, 3);
   await cleanup();
 });
 
+test("slash and block-context-menu commands register through extensionAPI even when window.roamAlphaAPI.ui.slashCommand throws", async () => {
+  const api = fakeExtensionApi();
+  globalThis.window = globalThis.window || {};
+  globalThis.window.roamAlphaAPI = {
+    util: { generateUID: () => "uid3" },
+    data: { block: { create: async () => null, update: async () => null, get: async () => ({ string: "" }) } },
+    ui: { slashCommand: { addCommand: async () => { throw new Error("simulated roamAlphaAPI.ui failure"); } } },
+  };
+
+  const cleanup = await extension.onload({ extensionAPI: api, extension: { version: "throw-test" } });
+
+  assert.ok(api.calls.filter(([name]) => name === "command:add").length >= 3, "palette commands register via extensionAPI");
+  assert.ok(api.calls.some(([name, label]) => name === "slash:add" && label === "sidenote"), "slash command registered via extensionAPI.ui.slashCommand");
+  assert.ok(api.calls.some(([name, label]) => name === "menu:add" && label === "Add sidenote"), "block context menu registered via extensionAPI.ui.blockContextMenu");
+  await cleanup();
+});

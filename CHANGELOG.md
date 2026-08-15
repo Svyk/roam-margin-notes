@@ -4,16 +4,20 @@ All notable changes to this project follow [Keep a Changelog](https://keepachang
 
 ## [Unreleased]
 
-## [0.1.0] - 2026-08-03
+## [0.1.0] - 2026-08-14
 
 ### Added
 
+- Margin Notes extension: render `#sidenote` child blocks as muted Tufte-style notes in the page margin.
+- Pure marker helpers (`src/marker.js`): `isSidenote`, `noteText`, `withMarker`, `stripMarker`.
+- Commands via `extensionAPI.ui`: palette Add/Toggle sidenote, palette Toggle display, slash `/sidenote`, block context menu "Add sidenote".
+- Settings panel "Margin Notes" with a "Show margin notes" switch wired to an `onEnabledChange` callback.
+- Display layer: mute CSS collapses sidenote blocks (never `display:none`), overlay renders wide gutter notes or narrow dog-ears with a pop list.
+- `MutationObserver` on article/sidebar for added nodes; reposition on scroll/resize.
+- Survive-reload lifecycle tests, marker tests, mute tests, gutter tests.
 - Modular source and deterministic browser-ESM build with exactly pinned esbuild.
 - Root Depot artifacts and matching GitHub Pages output.
 - Idempotent lifecycle helpers for commands, watches, DOM, events, observers, and timers.
-- Verified Roam settings panel example.
 - Node test suite, CI, and GitHub Pages deployment workflow.
-- Node.js 20-compatible build paths and browser-platform dependency enforcement.
 - Build-time rejection of unresolved packages, Node built-ins, and remote imports.
 - Generated-artifact drift enforcement and an automated secret scanner.
-- Immutable GitHub Actions revisions and exact Developer Extension installation guidance.

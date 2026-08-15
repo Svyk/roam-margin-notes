@@ -1,8 +1,8 @@
 {
-  "name": "roam-extension-template",
+  "name": "roam-margin-notes",
   "version": "0.1.0",
   "private": true,
-  "description": "Zero-runtime-dependency template for Roam Depot extensions",
+  "description": "Render #sidenote child blocks as muted Tufte-style margin notes in Roam Research.",
   "type": "module",
   "main": "extension.js",
   "scripts": {
