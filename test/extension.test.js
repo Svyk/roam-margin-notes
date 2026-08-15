@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import extension from "../src/extension.js";
-import { getCurrentString } from "../src/commands.js";
 
 function fakeExtensionApi() {
   const values = new Map();
@@ -43,22 +42,28 @@ function fakeExtensionApi() {
   };
 }
 
+function fakeRoamAlphaAPI(overrides = {}) {
+  return {
+    util: { generateUID: () => "uid1" },
+    data: {
+      pull: () => ({ ":block/view-type": "outline" }),
+      block: {
+        create: async () => null,
+        update: async () => null,
+      },
+    },
+    ui: { setBlockFocusAndSelection: async () => null },
+    ...overrides,
+  };
+}
+
 test("extension exports the Roam lifecycle contract and survives repeated unload", async () => {
   assert.equal(typeof extension.onload, "function");
   assert.equal(typeof extension.onunload, "function");
 
   const api = fakeExtensionApi();
   globalThis.window = globalThis.window || {};
-  globalThis.window.roamAlphaAPI = {
-    util: { generateUID: () => "uid1" },
-    data: {
-      pull: () => ({ ":block/string": "" }),
-      block: {
-        create: async () => null,
-        update: async () => null,
-      },
-    },
-  };
+  globalThis.window.roamAlphaAPI = fakeRoamAlphaAPI();
 
   const cleanup = await extension.onload({ extensionAPI: api, extension: { version: "test" } });
   assert.equal(typeof cleanup, "function");
@@ -66,15 +71,16 @@ test("extension exports the Roam lifecycle contract and survives repeated unload
   await extension.onunload();
   await extension.onunload();
 
-  assert.equal(api.calls.filter(([name]) => name === "command:add").length, 3);
-  assert.equal(api.calls.filter(([name]) => name === "command:remove").length, 3);
+  assert.equal(api.calls.filter(([name]) => name === "command:add").length, 2);
+  assert.equal(api.calls.filter(([name]) => name === "command:remove").length, 2);
   assert.equal(api.slashCommands.size, 0);
   assert.equal(api.blockContextMenuCommands.size, 0);
-  assert.deepEqual(api.calls.slice(0, 4), [
-    ["setting:set", "show-margin-notes", true],
-    ["panel:create", "Margin Notes"],
-    ["command:add", "Margin Notes: Add sidenote"],
-    ["command:add", "Margin Notes: Toggle sidenote"],
+  assert.ok(!api.calls.some(([name]) => name === "panel:create"), "no settings panel created");
+  assert.ok(!api.calls.some(([name]) => name === "setting:set"), "no settings written");
+  assert.deepEqual(api.calls.slice(0, 3), [
+    ["command:add", "Margin Notes: Side view"],
+    ["command:add", "Margin Notes: Toggle side view"],
+    ["slash:add", "sidenote"],
   ]);
 });
 
@@ -82,96 +88,91 @@ test("a second load disposes the previous runtime before registering again", asy
   const firstApi = fakeExtensionApi();
   const secondApi = fakeExtensionApi();
   globalThis.window = globalThis.window || {};
-  globalThis.window.roamAlphaAPI = {
-    util: { generateUID: () => "uid2" },
-    data: { pull: () => ({ ":block/string": "" }), block: { create: async () => null, update: async () => null } },
-  };
+  globalThis.window.roamAlphaAPI = fakeRoamAlphaAPI();
 
   await extension.onload({ extensionAPI: firstApi, extension: { version: "one" } });
   const cleanup = await extension.onload({ extensionAPI: secondApi, extension: { version: "two" } });
 
-  assert.equal(firstApi.calls.filter(([name]) => name === "command:remove").length, 3);
-  assert.equal(secondApi.calls.filter(([name]) => name === "command:add").length, 3);
+  assert.equal(firstApi.calls.filter(([name]) => name === "command:remove").length, 2);
+  assert.equal(secondApi.calls.filter(([name]) => name === "command:add").length, 2);
   await cleanup();
 });
 
-test("slash and block-context-menu commands register through extensionAPI even when window.roamAlphaAPI.ui.slashCommand throws", async () => {
+test("slash and block-context-menu commands register through extensionAPI", async () => {
   const api = fakeExtensionApi();
   globalThis.window = globalThis.window || {};
-  globalThis.window.roamAlphaAPI = {
-    util: { generateUID: () => "uid3" },
-    data: { pull: () => ({ ":block/string": "" }), block: { create: async () => null, update: async () => null } },
+  globalThis.window.roamAlphaAPI = fakeRoamAlphaAPI({
     ui: { slashCommand: { addCommand: async () => { throw new Error("simulated roamAlphaAPI.ui failure"); } } },
-  };
+  });
 
   const cleanup = await extension.onload({ extensionAPI: api, extension: { version: "throw-test" } });
 
-  assert.ok(api.calls.filter(([name]) => name === "command:add").length >= 3, "palette commands register via extensionAPI");
+  assert.ok(api.calls.filter(([name]) => name === "command:add").length >= 2, "palette commands register via extensionAPI");
   assert.ok(api.calls.some(([name, label]) => name === "slash:add" && label === "sidenote"), "slash command registered via extensionAPI.ui.slashCommand");
-  assert.ok(api.calls.some(([name, label]) => name === "menu:add" && label === "Add sidenote"), "block context menu registered via extensionAPI.ui.blockContextMenu");
+  assert.ok(api.calls.some(([name, label]) => name === "menu:add" && label === "Side view"), "block context menu registered via extensionAPI.ui.blockContextMenu");
   await cleanup();
-});
-
-test("getCurrentString reads via roamAlphaAPI.pull then data.pull, never data.block.get", async () => {
-  const pullCalls = [];
-  const dataPullCalls = [];
-  const roamAlphaAPI = {
-    pull: (selector, eid) => { pullCalls.push(["pull", selector, eid]); return { ":block/string": "via-pull" }; },
-    data: {
-      pull: (selector, eid) => { dataPullCalls.push(["data.pull", selector, eid]); return { ":block/string": "via-data-pull" }; },
-    },
-  };
-  assert.equal(getCurrentString("abc123", roamAlphaAPI), "via-pull");
-  assert.equal(pullCalls.length, 1);
-  assert.equal(dataPullCalls.length, 0);
-
-  const roamAlphaAPI2 = {
-    data: {
-      pull: (selector, eid) => { dataPullCalls.push(["data.pull", selector, eid]); return { ":block/string": "via-data-pull" }; },
-    },
-  };
-  assert.equal(getCurrentString("abc123", roamAlphaAPI2), "via-data-pull");
-  assert.equal(dataPullCalls.length, 1);
-
-  assert.equal(getCurrentString("nope", {}), "");
-  assert.equal(getCurrentString("", {}), "");
 });
 
 test("block context-menu callback uses context block-uid, not focus", async () => {
   const api = fakeExtensionApi();
-  const createCalls = [];
+  const updates = [];
+  const creates = [];
   globalThis.window = globalThis.window || {};
-  globalThis.window.roamAlphaAPI = {
-    util: { generateUID: () => "child-uid" },
-    pull: () => ({ ":block/string": "" }),
+  globalThis.window.roamAlphaAPI = fakeRoamAlphaAPI({
     data: {
-      pull: () => ({ ":block/string": "" }),
+      pull: () => ({ ":block/view-type": "outline" }),
       block: {
-        create: async (args) => { createCalls.push(args); return null; },
-        update: async () => null,
+        update: async (args) => { updates.push(args); return null; },
+        create: async (args) => { creates.push(args); return null; },
       },
     },
-    ui: { setBlockFocusAndSelection: async () => null },
-  };
+  });
   api.ui.getFocusedBlock = () => ({ "block-uid": "focused-uid", "window-id": "main-window" });
 
   const cleanup = await extension.onload({ extensionAPI: api, extension: { version: "ctx-test" } });
-  const menuCb = api.blockContextMenuCommands.get("Add sidenote");
+  const menuCb = api.blockContextMenuCommands.get("Side view");
   assert.equal(typeof menuCb, "function");
-  await menuCb({ "block-uid": "right-clicked-uid", "window-id": "main-window", "block-string": "hello" });
-  assert.ok(createCalls.some((c) => c.location["parent-uid"] === "right-clicked-uid"), "context-menu add uses the right-clicked block uid, not focus");
+  menuCb({ "block-uid": "right-clicked-uid", "window-id": "main-window", "block-string": "hello" });
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.ok(updates.some((u) => u.block.uid === "right-clicked-uid" && u.block["block-view-type"] === "side"), "context-menu sets side view on right-clicked block uid");
+  assert.ok(creates.some((c) => c.location["parent-uid"] === "right-clicked-uid"), "context-menu creates child under right-clicked block uid");
   await cleanup();
 });
 
 test("slash command is registered with callback (not handler) property", async () => {
   const api = fakeExtensionApi();
   globalThis.window = globalThis.window || {};
-  globalThis.window.roamAlphaAPI = {
-    util: { generateUID: () => "uid-slash" },
-    pull: () => ({ ":block/string": "" }),
-    data: { pull: () => ({ ":block/string": "" }), block: { create: async () => null, update: async () => null } },
-  };
+  globalThis.window.roamAlphaAPI = fakeRoamAlphaAPI();
   const cleanup = await extension.onload({ extensionAPI: api, extension: { version: "slash-prop" } });
   assert.equal(typeof api.slashCommands.get("sidenote"), "function", "slash command stored a callback function");
+  await cleanup();
+});
+
+test("Side view on a block with no children: update + create + focus child", async () => {
+  const api = fakeExtensionApi();
+  const updates = [];
+  const creates = [];
+  const focusCalls = [];
+  globalThis.window = globalThis.window || {};
+  globalThis.window.roamAlphaAPI = {
+    util: { generateUID: () => "new-child-uid" },
+    data: {
+      pull: () => ({ ":block/view-type": "outline" }),
+      block: {
+        update: async (args) => { updates.push(args); return null; },
+        create: async (args) => { creates.push(args); return null; },
+      },
+    },
+    ui: {
+      setBlockFocusAndSelection: async (args) => { focusCalls.push(args); return null; },
+    },
+  };
+
+  const cleanup = await extension.onload({ extensionAPI: api, extension: { version: "side-create" } });
+  const { applySideView } = await import("../src/commands.js");
+  await applySideView({ extensionAPI: api, roamAlphaAPI: globalThis.window.roamAlphaAPI, contextUid: "parent-uid" });
+  assert.ok(updates.some((u) => u.block.uid === "parent-uid" && u.block["block-view-type"] === "side"), "set block-view-type side on parent");
+  assert.ok(creates.some((c) => c.location["parent-uid"] === "parent-uid" && c.block.string === ""), "created empty child");
+  assert.ok(focusCalls.some((f) => f.location["block-uid"] === "new-child-uid"), "focus the new child");
   await cleanup();
 });

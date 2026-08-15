@@ -37,9 +37,13 @@ test("build emits deterministic, matching browser ESM artifacts with a default e
   assert.doesNotMatch(rootJs, /sourceMappingURL/);
   assert.doesNotMatch(rootJs, /^import\s/m);
   assert.match(rootJs, /export\s*\{[\s\S]*default/);
+  assert.doesNotMatch(rootJs, /rmn-root/);
+  assert.doesNotMatch(rootJs, /display:\s*none/);
+  assert.doesNotMatch(rootCss, /rmn-root/);
+  assert.doesNotMatch(rootCss, /display:\s*none/);
   const rebuilt = await bundleEntry({
     rootDirectory: rootPath,
-    banner: "/* Roam Margin Notes v0.1.0 | MIT | generated; edit src/ */",
+    banner: "/* Roam Margin Notes v0.2.0 | MIT | generated; edit src/ */",
   });
   assert.equal(rebuilt, rootJs);
 

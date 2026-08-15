@@ -1,25 +1,15 @@
 # Roam Margin Notes
 
-Render `#sidenote` child blocks as muted Tufte-style margin notes in Roam Research. A child block whose string starts with `#sidenote` (followed by whitespace or end-of-string) is collapsed in the main column and re-surfaced in the page gutter. Zero runtime dependencies. MIT.
+One-gesture native Side view for Roam Research — Tufte sidenotes via svy-theme. Sets the native `block-view-type: "side"` on the focused or right-clicked block, creating an empty child when needed. Zero runtime dependencies. MIT.
 
 ## Usage
 
 | Action | How |
 | --- | --- |
-| Add a sidenote | Command palette → "Margin Notes: Add sidenote", or type `/sidenote`, or use the block context menu "Add sidenote". |
-| Toggle a sidenote | Command palette → "Margin Notes: Toggle sidenote" on a focused block. |
-| Show/hide margin notes | Command palette → "Margin Notes: Toggle display", or flip the "Show margin notes" switch in Settings → Margin Notes. |
+| Side view | Command palette → "Margin Notes: Side view", or type `/sidenote`, or use the block context menu "Side view". |
+| Toggle side ↔ outline | Command palette → "Margin Notes: Toggle side view" on a focused block. |
 
-## Marker rules
-
-A block is a sidenote when its string matches `/^\s*#sidenote(?:\s+|$)(.*)$/i`:
-
-- `#sidenote` must be the first token.
-- `#sidenote/foo`, `#ctx`, and `#ctx/work` are **not** sidenotes.
-- The note text is everything after the marker, trimmed. An empty `#sidenote` is still a sidenote.
-- The plugin never deletes blocks. Clearing the text leaves `#sidenote` in place.
-
-This extension does not use `#ctx` as the marker and does not interact with the Better Tasks `#ctx/...` convention.
+Every child of a Side-view block goes to the side column. Add as many child blocks as you need — they all render in the margin. The visual look comes from svy-theme `.rm-block--side`.
 
 ## Install
 
@@ -48,7 +38,7 @@ There are no runtime dependencies. The sole build-time dependency is exactly pin
 
 `src/extension.js` exports `{ onload, onunload }` as the default export, as required by Roam. `onload` also returns a cleanup callback. Both paths share one idempotent lifecycle instance, so reloads cannot leave a second active runtime.
 
-Roam automatically removes extension-scoped command palette commands, slash commands, the settings panel, and `extension.css`. `src/lifecycle.js` also explicitly unregisters commands and owns resources Roam does not remove: pull watches, DOM nodes, listeners, observers, timeouts, and intervals.
+Roam automatically removes extension-scoped command palette commands, slash commands, and `extension.css`. `src/lifecycle.js` also explicitly unregisters commands and owns resources Roam does not remove: pull watches, DOM nodes, listeners, observers, timeouts, and intervals.
 
 Reference: [Roam Depot/Extension API](https://roamdocs.fyi/developer-documentation/roam-depot-extension-api).
 

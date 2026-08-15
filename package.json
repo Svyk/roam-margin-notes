@@ -1,8 +1,8 @@
 {
   "name": "roam-margin-notes",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
-  "description": "Render #sidenote child blocks as muted Tufte-style margin notes in Roam Research.",
+  "description": "One-gesture native Side view (Tufte sidenotes via svy-theme).",
   "type": "module",
   "main": "extension.js",
   "scripts": {
