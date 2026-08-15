@@ -150,18 +150,29 @@ function stripMarker(string) {
 
 // src/commands.js
 var SELECTION_OFFSET = MARKER.length + 1;
-function getFocusedBlockInfo(extensionAPI) {
-  const focused = extensionAPI.ui.getFocusedBlock?.();
+function focusBlock(roamAlphaAPI, uid, windowId = "main-window") {
+  if (!roamAlphaAPI?.ui?.setBlockFocusAndSelection) return;
+  try {
+    roamAlphaAPI.ui.setBlockFocusAndSelection({
+      location: { "block-uid": uid, "window-id": windowId },
+      selection: { start: SELECTION_OFFSET }
+    });
+  } catch (error) {
+    console.warn("[roam-margin-notes] setBlockFocusAndSelection failed", error);
+  }
+}
+function getFocusedBlockInfo(extensionAPI, roamAlphaAPI) {
+  const focused = extensionAPI?.ui?.getFocusedBlock?.() ?? roamAlphaAPI?.ui?.getFocusedBlock?.();
   if (focused && focused["block-uid"]) return focused;
   const active = typeof document !== "undefined" ? document.activeElement : null;
   if (!active) return null;
-  const container = active.closest?.(".roam-block-container[data-block-uid]");
+  const container = active.closest?.("[data-block-uid]");
   if (container && container.dataset.blockUid) {
     return { "block-uid": container.dataset.blockUid, "window-id": "main-window" };
   }
   return null;
 }
-function resolveParentUid(focused, roamAlphaAPI) {
+function resolveParentUid(focused) {
   if (!focused || !focused["block-uid"]) return null;
   const container = typeof document !== "undefined" ? document.querySelector(`.roam-block-container[data-block-uid="${CSS.escape(focused["block-uid"])}"]`) : null;
   if (container) {
@@ -170,27 +181,42 @@ function resolveParentUid(focused, roamAlphaAPI) {
   }
   return null;
 }
+function readStringFromDom(uid) {
+  if (typeof document === "undefined") return "";
+  const container = document.querySelector(`.roam-block-container[data-block-uid="${CSS.escape(uid)}"]`);
+  if (!container) return "";
+  const input = container.querySelector(".rm-block__input, textarea, input");
+  return input?.value ?? input?.textContent ?? "";
+}
 function getCurrentString(uid, roamAlphaAPI) {
   if (!uid) return "";
+  const selector = "[:block/string]";
+  const eid = `[:block/uid "${uid}"]`;
   try {
-    const pulled = roamAlphaAPI.data.pull("[:block/string]", [":block/uid", uid]);
-    return pulled?.[":block/string"] ?? "";
+    if (typeof roamAlphaAPI?.pull === "function") {
+      const pulled = roamAlphaAPI.pull(selector, eid);
+      if (pulled != null) return pulled[":block/string"] ?? "";
+    }
   } catch {
-    return "";
   }
+  try {
+    if (typeof roamAlphaAPI?.data?.pull === "function") {
+      const pulled = roamAlphaAPI.data.pull(selector, eid);
+      if (pulled != null) return pulled[":block/string"] ?? "";
+    }
+  } catch {
+  }
+  return readStringFromDom(uid);
 }
-async function addSidenote({ extensionAPI, roamAlphaAPI }) {
-  const focused = getFocusedBlockInfo(extensionAPI);
+async function addSidenote({ extensionAPI, roamAlphaAPI, contextUid, contextWindowId }) {
+  const focused = contextUid ? { "block-uid": contextUid, "window-id": contextWindowId || "main-window" } : getFocusedBlockInfo(extensionAPI, roamAlphaAPI);
   if (!focused || !focused["block-uid"]) {
     console.warn("[roam-margin-notes] addSidenote: no focused block");
     return;
   }
   const current = getCurrentString(focused["block-uid"], roamAlphaAPI);
   if (isSidenote(current)) {
-    await extensionAPI.ui.setBlockFocusAndSelection({
-      location: { "block-uid": focused["block-uid"], "window-id": focused["window-id"] || "main-window" },
-      selection: { start: SELECTION_OFFSET }
-    });
+    focusBlock(roamAlphaAPI, focused["block-uid"], focused["window-id"] || "main-window");
     return;
   }
   const parentUid = focused["block-uid"];
@@ -204,13 +230,10 @@ async function addSidenote({ extensionAPI, roamAlphaAPI }) {
     console.warn("[roam-margin-notes] addSidenote: block.create failed", error);
     return;
   }
-  await extensionAPI.ui.setBlockFocusAndSelection({
-    location: { "block-uid": uid, "window-id": focused["window-id"] || "main-window" },
-    selection: { start: SELECTION_OFFSET }
-  });
+  focusBlock(roamAlphaAPI, uid, focused["window-id"] || "main-window");
 }
-async function toggleSidenote({ extensionAPI, roamAlphaAPI }) {
-  const focused = getFocusedBlockInfo(extensionAPI);
+async function toggleSidenote({ extensionAPI, roamAlphaAPI, contextUid, contextWindowId }) {
+  const focused = contextUid ? { "block-uid": contextUid, "window-id": contextWindowId || "main-window" } : getFocusedBlockInfo(extensionAPI, roamAlphaAPI);
   if (!focused || !focused["block-uid"]) {
     console.warn("[roam-margin-notes] toggleSidenote: no focused block");
     return;
@@ -226,9 +249,9 @@ async function toggleSidenote({ extensionAPI, roamAlphaAPI }) {
     }
     return;
   }
-  const parentUid = resolveParentUid(focused, roamAlphaAPI);
+  const parentUid = resolveParentUid(focused);
   if (!parentUid) {
-    await addSidenote({ extensionAPI, roamAlphaAPI });
+    await addSidenote({ extensionAPI, roamAlphaAPI, contextUid, contextWindowId });
     return;
   }
   const updated = withMarker(current);
@@ -238,14 +261,19 @@ async function toggleSidenote({ extensionAPI, roamAlphaAPI }) {
     console.warn("[roam-margin-notes] toggleSidenote: block.update failed", error);
   }
 }
-async function toggleDisplay({ extensionAPI, onEnabledChange }) {
+async function toggleDisplay({ extensionAPI, applyEnabled: applyEnabled2 }) {
   const current = extensionAPI.settings.get(SETTING_IDS.enabled);
   const next = current == null ? false : !current;
   await extensionAPI.settings.set(SETTING_IDS.enabled, next);
-  if (typeof onEnabledChange === "function") await onEnabledChange(next);
+  if (typeof applyEnabled2 === "function") await applyEnabled2(next);
 }
-async function installCommands({ extensionAPI, roamAlphaAPI, lifecycle, onEnabledChange }) {
-  const args = () => ({ extensionAPI, roamAlphaAPI });
+async function installCommands({ extensionAPI, roamAlphaAPI, lifecycle, applyEnabled: applyEnabled2 }) {
+  const args = (context) => ({
+    extensionAPI,
+    roamAlphaAPI,
+    contextUid: context?.["block-uid"],
+    contextWindowId: context?.["window-id"]
+  });
   await lifecycle.command(extensionAPI.ui.commandPalette, {
     label: "Margin Notes: Add sidenote",
     callback: () => {
@@ -261,7 +289,7 @@ async function installCommands({ extensionAPI, roamAlphaAPI, lifecycle, onEnable
   await lifecycle.command(extensionAPI.ui.commandPalette, {
     label: "Margin Notes: Toggle display",
     callback: () => {
-      void toggleDisplay({ extensionAPI, onEnabledChange });
+      void toggleDisplay({ extensionAPI, applyEnabled: applyEnabled2 });
     }
   });
   if (extensionAPI.ui.slashCommand?.addCommand) {
@@ -284,8 +312,8 @@ async function installCommands({ extensionAPI, roamAlphaAPI, lifecycle, onEnable
     const menu = extensionAPI.ui.blockContextMenu;
     await menu.addCommand({
       label: "Add sidenote",
-      callback: () => {
-        void addSidenote(args());
+      callback: (context) => {
+        void addSidenote(args(context));
       }
     });
     lifecycle.add(() => {
@@ -377,6 +405,7 @@ function computeGutterWidth(parentRect, articleRect) {
 
 // src/overlay.js
 var OVERLAY_VERSION = "0.1.0";
+var ARTICLE_ROOT_SELECTOR = ".roam-article, .rm-article-wrapper, .rm-sidebar-outline-wrapper";
 function ensureOverlayRoot(lifecycle) {
   let root = document.querySelector("div.rmn-root");
   if (!root) {
@@ -396,25 +425,20 @@ function findArticleRect() {
   const article = document.querySelector(".rm-article-wrapper") || document.querySelector(".roam-article");
   return article ? article.getBoundingClientRect() : null;
 }
-function focusUid(extensionAPI, uid, windowId = "main-window") {
+function focusUid(roamAlphaAPI, uid, windowId = "main-window") {
+  if (!roamAlphaAPI?.ui?.setBlockFocusAndSelection) return;
   try {
-    extensionAPI.ui.setBlockFocusAndSelection({
+    roamAlphaAPI.ui.setBlockFocusAndSelection({
       location: { "block-uid": uid, "window-id": windowId }
     });
   } catch (error) {
     console.warn("[roam-margin-notes] focusUid failed", error);
   }
 }
-function renderWide(root, notes, extensionAPI) {
-  const articleRect = findArticleRect();
+function renderWideForParent(root, notes, parentEl, parentRect, articleRect, roamAlphaAPI) {
   const placed = [];
   for (const note of notes) {
-    if (!note.parentUid) continue;
-    const parentEl = document.querySelector(`.roam-block-container[data-block-uid="${CSS.escape(note.parentUid)}"]`);
-    if (!parentEl) continue;
-    const parentRect = parentEl.getBoundingClientRect();
-    const gutter = computeGutterWidth(parentRect, articleRect);
-    if (gutterMode(gutter) !== "side") continue;
+    if (note.parentUid !== parentEl.dataset.blockUid) continue;
     let top = parentRect.top;
     for (const prev of placed) {
       if (prev.right !== parentRect.right) continue;
@@ -427,36 +451,25 @@ function renderWide(root, notes, extensionAPI) {
     el.style.left = `${parentRect.right + 8}px`;
     el.style.top = `${top}px`;
     el.style.maxWidth = `${Math.max(0, articleRect.right - parentRect.right - 16)}px`;
-    el.addEventListener("click", () => focusUid(extensionAPI, note.uid));
+    el.addEventListener("click", () => focusUid(roamAlphaAPI, note.uid));
     root.append(el);
     placed.push({ right: parentRect.right, bottom: top + el.getBoundingClientRect().height });
   }
 }
-function renderNarrow(root, notes, extensionAPI) {
-  const grouped = /* @__PURE__ */ new Map();
-  for (const note of notes) {
-    if (!note.parentUid) continue;
-    if (!grouped.has(note.parentUid)) grouped.set(note.parentUid, []);
-    grouped.get(note.parentUid).push(note);
-  }
-  for (const [parentUid, group] of grouped) {
-    const parentEl = document.querySelector(`.roam-block-container[data-block-uid="${CSS.escape(parentUid)}"]`);
-    if (!parentEl) continue;
-    const parentRect = parentEl.getBoundingClientRect();
-    const ear = document.createElement("div");
-    ear.className = "rmn-ear";
-    ear.style.position = "absolute";
-    ear.style.left = `${parentRect.right - 16}px`;
-    ear.style.top = `${parentRect.top}px`;
-    ear.addEventListener("click", (event) => {
-      event.stopPropagation();
-      openPop(root, parentRect, group, extensionAPI);
-    });
-    root.append(ear);
-  }
+function renderEarForParent(root, notes, parentEl, parentRect, roamAlphaAPI) {
+  const ear = document.createElement("div");
+  ear.className = "rmn-ear";
+  ear.style.position = "absolute";
+  ear.style.left = `${parentRect.right - 16}px`;
+  ear.style.top = `${parentRect.top}px`;
+  ear.addEventListener("click", (event) => {
+    event.stopPropagation();
+    openPop(root, parentRect, notes, roamAlphaAPI);
+  });
+  root.append(ear);
 }
 var openPopEl = null;
-function openPop(root, parentRect, notes, extensionAPI) {
+function openPop(root, parentRect, notes, roamAlphaAPI) {
   closePop();
   const pop = document.createElement("div");
   pop.className = "rmn-pop";
@@ -468,7 +481,7 @@ function openPop(root, parentRect, notes, extensionAPI) {
     row.className = "rmn-pop__row";
     row.textContent = note.text || "(empty)";
     row.addEventListener("click", () => {
-      focusUid(extensionAPI, note.uid);
+      focusUid(roamAlphaAPI, note.uid);
       closePop();
     });
     pop.append(row);
@@ -483,58 +496,59 @@ function closePop() {
     openPopEl = null;
   }
 }
-function renderOverlay(notes, extensionAPI, lifecycle) {
+function renderOverlay(notes, extensionAPI, roamAlphaAPI, lifecycle) {
   const root = ensureOverlayRoot(lifecycle);
   root.replaceChildren();
   closePop();
   if (!notes.length) return;
   const articleRect = findArticleRect();
   if (!articleRect) return;
-  let anyWide = false;
+  const byParent = /* @__PURE__ */ new Map();
   for (const note of notes) {
     if (!note.parentUid) continue;
-    const parentEl = document.querySelector(`.roam-block-container[data-block-uid="${CSS.escape(note.parentUid)}"]`);
+    if (!byParent.has(note.parentUid)) byParent.set(note.parentUid, []);
+    byParent.get(note.parentUid).push(note);
+  }
+  for (const [parentUid, group] of byParent) {
+    const parentEl = document.querySelector(`.roam-block-container[data-block-uid="${CSS.escape(parentUid)}"]`);
     if (!parentEl) continue;
-    const gutter = computeGutterWidth(parentEl.getBoundingClientRect(), articleRect);
-    if (gutterMode(gutter) === "side") {
-      anyWide = true;
-      break;
-    }
+    const parentRect = parentEl.getBoundingClientRect();
+    const gutter = computeGutterWidth(parentRect, articleRect);
+    if (gutterMode(gutter) === "side") renderWideForParent(root, group, parentEl, parentRect, articleRect, roamAlphaAPI);
+    else renderEarForParent(root, group, parentEl, parentRect, roamAlphaAPI);
   }
-  if (anyWide) renderWide(root, notes, extensionAPI);
-  else renderNarrow(root, notes, extensionAPI);
 }
-function refresh(extensionAPI, lifecycle) {
-  if (extensionAPI?.settings?.get?.(SETTING_IDS.enabled) === false) {
-    teardownDisplay();
-    return;
-  }
+function refresh(extensionAPI, roamAlphaAPI, lifecycle, enabledFlag) {
+  const enabled = enabledFlag != null ? enabledFlag : extensionAPI?.settings?.get?.(SETTING_IDS.enabled);
+  if (enabled === false) return;
   const notes = collectNotes();
   applyMuteCss(notes, lifecycle);
-  renderOverlay(notes, extensionAPI, lifecycle);
+  renderOverlay(notes, extensionAPI, roamAlphaAPI, lifecycle);
 }
 var displayInstalled = false;
-function installDisplay({ extensionAPI, lifecycle }) {
+var enabledState = true;
+function installDisplay({ extensionAPI, roamAlphaAPI, lifecycle, enabledFlag }) {
   if (displayInstalled) {
-    refresh(extensionAPI, lifecycle);
+    refresh(extensionAPI, roamAlphaAPI, lifecycle, enabledFlag);
     return;
   }
   displayInstalled = true;
+  enabledState = enabledFlag != null ? enabledFlag : extensionAPI?.settings?.get?.(SETTING_IDS.enabled);
   lifecycle.add(() => {
     displayInstalled = false;
   });
   let scheduled = false;
   const schedule = () => {
+    if (enabledState === false) return;
     if (scheduled) return;
     scheduled = true;
     requestAnimationFrame(() => {
       scheduled = false;
-      refresh(extensionAPI, lifecycle);
+      refresh(extensionAPI, roamAlphaAPI, lifecycle, enabledState);
     });
   };
   lifecycle.event(window, "scroll", schedule, { capture: true, passive: true });
   lifecycle.event(window, "resize", schedule, { passive: true });
-  const articleRoots = () => document.querySelectorAll(".roam-article, .rm-article-wrapper, .rm-sidebar-outline-wrapper");
   const observer = new MutationObserver((mutations) => {
     for (const mutation of mutations) {
       if (mutation.type !== "childList") continue;
@@ -547,11 +561,20 @@ function installDisplay({ extensionAPI, lifecycle }) {
       }
     }
   });
-  const attach = () => {
-    for (const root of articleRoots()) observer.observe(root, { childList: true, subtree: true });
+  const articleRoots = () => document.querySelectorAll(ARTICLE_ROOT_SELECTOR);
+  const attachArticleRoots = () => {
+    const roots = articleRoots();
+    if (!roots.length) return false;
+    for (const root of roots) observer.observe(root, { childList: true, subtree: true });
+    return true;
   };
-  attach();
-  lifecycle.observer(observer, document.body, { childList: true, subtree: true });
+  if (!attachArticleRoots()) {
+    const bodyObserver = new MutationObserver(() => {
+      if (attachArticleRoots()) bodyObserver.disconnect();
+    });
+    bodyObserver.observe(document.body, { childList: true, subtree: true });
+    lifecycle.add(() => bodyObserver.disconnect());
+  }
   lifecycle.add(() => observer.disconnect());
   schedule();
   return schedule;
@@ -560,6 +583,15 @@ function teardownDisplay() {
   removeMuteStyle();
   removeOverlayRoot();
   closePop();
+}
+function applyEnabled(enabled, { extensionAPI, roamAlphaAPI, lifecycle }) {
+  enabledState = enabled;
+  if (enabled) {
+    if (displayInstalled) refresh(extensionAPI, roamAlphaAPI, lifecycle, true);
+    else if (typeof document !== "undefined") installDisplay({ extensionAPI, roamAlphaAPI, lifecycle, enabledFlag: true });
+  } else {
+    teardownDisplay();
+  }
 }
 
 // src/extension.js
@@ -574,22 +606,19 @@ async function onload({ extensionAPI, extension }) {
   try {
     await initializeSettings(extensionAPI);
     onEnabledChangeRegistered = async (enabled2) => {
-      if (enabled2) {
-        if (typeof document !== "undefined") installDisplay({ extensionAPI, lifecycle });
-        else refresh(extensionAPI, lifecycle);
-      } else {
-        teardownDisplay();
-      }
+      applyEnabled(enabled2, { extensionAPI, roamAlphaAPI, lifecycle });
     };
     await lifecycle.settingsPanel(extensionAPI, createSettingsPanel(onEnabledChangeRegistered));
     await installCommands({
       extensionAPI,
       roamAlphaAPI,
       lifecycle,
-      onEnabledChange: onEnabledChangeRegistered
+      applyEnabled: onEnabledChangeRegistered
     });
     const enabled = extensionAPI.settings.get(SETTING_IDS.enabled);
-    if (enabled !== false && typeof document !== "undefined") installDisplay({ extensionAPI, lifecycle });
+    if (enabled !== false && typeof document !== "undefined") {
+      installDisplay({ extensionAPI, roamAlphaAPI, lifecycle, enabledFlag: enabled });
+    }
     console.info(`[roam-margin-notes] Loaded v${extension?.version || "development"}`);
   } catch (error) {
     if (activeLifecycle === lifecycle) activeLifecycle = null;

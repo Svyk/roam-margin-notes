@@ -4,6 +4,15 @@ All notable changes to this project follow [Keep a Changelog](https://keepachang
 
 ## [Unreleased]
 
+### Fixed
+
+- Read block strings via `roamAlphaAPI.pull` then `data.pull` with DOM fallback — never `data.block.get` (which does not exist).
+- Focus and `getFocusedBlock` resolve through `roamAlphaAPI.ui.setBlockFocusAndSelection` / `extensionAPI.ui.getFocusedBlock` / `roamAlphaAPI.ui.getFocusedBlock` / nearest `[data-block-uid]` from `document.activeElement`.
+- Slash and block-context-menu commands use the `callback` property; block context menu uses the right-clicked block uid from context.
+- `Enabled=false` stays off: one `applyEnabled` path gates `schedule`/`refresh` via a module-level flag; scroll/resize/observer no-op while disabled.
+- `MutationObserver` scopes to `.roam-article`/`.rm-article-wrapper`/`.rm-sidebar-outline-wrapper`; body watched only until article roots appear.
+- Wide vs ear gutter mode decided per parent, not globally.
+
 ## [0.1.0] - 2026-08-14
 
 ### Added

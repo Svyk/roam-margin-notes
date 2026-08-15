@@ -1,7 +1,7 @@
 import { createLifecycle } from "./lifecycle.js";
 import { createSettingsPanel, initializeSettings, SETTING_IDS } from "./settings.js";
 import { installCommands } from "./commands.js";
-import { installDisplay, refresh, teardownDisplay } from "./overlay.js";
+import { installDisplay, teardownDisplay, applyEnabled } from "./overlay.js";
 
 let activeLifecycle = null;
 let onEnabledChangeRegistered = null;
@@ -17,12 +17,7 @@ export async function onload({ extensionAPI, extension }) {
     await initializeSettings(extensionAPI);
 
     onEnabledChangeRegistered = async (enabled) => {
-      if (enabled) {
-        if (typeof document !== "undefined") installDisplay({ extensionAPI, lifecycle });
-        else refresh(extensionAPI, lifecycle);
-      } else {
-        teardownDisplay();
-      }
+      applyEnabled(enabled, { extensionAPI, roamAlphaAPI, lifecycle });
     };
 
     await lifecycle.settingsPanel(extensionAPI, createSettingsPanel(onEnabledChangeRegistered));
@@ -30,11 +25,13 @@ export async function onload({ extensionAPI, extension }) {
       extensionAPI,
       roamAlphaAPI,
       lifecycle,
-      onEnabledChange: onEnabledChangeRegistered,
+      applyEnabled: onEnabledChangeRegistered,
     });
 
     const enabled = extensionAPI.settings.get(SETTING_IDS.enabled);
-    if (enabled !== false && typeof document !== "undefined") installDisplay({ extensionAPI, lifecycle });
+    if (enabled !== false && typeof document !== "undefined") {
+      installDisplay({ extensionAPI, roamAlphaAPI, lifecycle, enabledFlag: enabled });
+    }
 
     console.info(`[roam-margin-notes] Loaded v${extension?.version || "development"}`);
   } catch (error) {

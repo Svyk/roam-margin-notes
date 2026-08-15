@@ -3,19 +3,32 @@ import { SETTING_IDS } from "./settings.js";
 
 const SELECTION_OFFSET = MARKER.length + 1;
 
-function getFocusedBlockInfo(extensionAPI) {
-  const focused = extensionAPI.ui.getFocusedBlock?.();
+function focusBlock(roamAlphaAPI, uid, windowId = "main-window") {
+  if (!roamAlphaAPI?.ui?.setBlockFocusAndSelection) return;
+  try {
+    roamAlphaAPI.ui.setBlockFocusAndSelection({
+      location: { "block-uid": uid, "window-id": windowId },
+      selection: { start: SELECTION_OFFSET },
+    });
+  } catch (error) {
+    console.warn("[roam-margin-notes] setBlockFocusAndSelection failed", error);
+  }
+}
+
+function getFocusedBlockInfo(extensionAPI, roamAlphaAPI) {
+  const focused = extensionAPI?.ui?.getFocusedBlock?.()
+    ?? roamAlphaAPI?.ui?.getFocusedBlock?.();
   if (focused && focused["block-uid"]) return focused;
   const active = typeof document !== "undefined" ? document.activeElement : null;
   if (!active) return null;
-  const container = active.closest?.(".roam-block-container[data-block-uid]");
+  const container = active.closest?.("[data-block-uid]");
   if (container && container.dataset.blockUid) {
     return { "block-uid": container.dataset.blockUid, "window-id": "main-window" };
   }
   return null;
 }
 
-function resolveParentUid(focused, roamAlphaAPI) {
+function resolveParentUid(focused) {
   if (!focused || !focused["block-uid"]) return null;
   const container = typeof document !== "undefined"
     ? document.querySelector(`.roam-block-container[data-block-uid="${CSS.escape(focused["block-uid"])}"]`)
@@ -27,28 +40,44 @@ function resolveParentUid(focused, roamAlphaAPI) {
   return null;
 }
 
-function getCurrentString(uid, roamAlphaAPI) {
-  if (!uid) return "";
-  try {
-    const pulled = roamAlphaAPI.data.pull("[:block/string]", [":block/uid", uid]);
-    return pulled?.[":block/string"] ?? "";
-  } catch {
-    return "";
-  }
+function readStringFromDom(uid) {
+  if (typeof document === "undefined") return "";
+  const container = document.querySelector(`.roam-block-container[data-block-uid="${CSS.escape(uid)}"]`);
+  if (!container) return "";
+  const input = container.querySelector(".rm-block__input, textarea, input");
+  return input?.value ?? input?.textContent ?? "";
 }
 
-async function addSidenote({ extensionAPI, roamAlphaAPI }) {
-  const focused = getFocusedBlockInfo(extensionAPI);
+function getCurrentString(uid, roamAlphaAPI) {
+  if (!uid) return "";
+  const selector = "[:block/string]";
+  const eid = `[:block/uid "${uid}"]`;
+  try {
+    if (typeof roamAlphaAPI?.pull === "function") {
+      const pulled = roamAlphaAPI.pull(selector, eid);
+      if (pulled != null) return pulled[":block/string"] ?? "";
+    }
+  } catch { /* fall through */ }
+  try {
+    if (typeof roamAlphaAPI?.data?.pull === "function") {
+      const pulled = roamAlphaAPI.data.pull(selector, eid);
+      if (pulled != null) return pulled[":block/string"] ?? "";
+    }
+  } catch { /* fall through */ }
+  return readStringFromDom(uid);
+}
+
+async function addSidenote({ extensionAPI, roamAlphaAPI, contextUid, contextWindowId }) {
+  const focused = contextUid
+    ? { "block-uid": contextUid, "window-id": contextWindowId || "main-window" }
+    : getFocusedBlockInfo(extensionAPI, roamAlphaAPI);
   if (!focused || !focused["block-uid"]) {
     console.warn("[roam-margin-notes] addSidenote: no focused block");
     return;
   }
   const current = getCurrentString(focused["block-uid"], roamAlphaAPI);
   if (isSidenote(current)) {
-    await extensionAPI.ui.setBlockFocusAndSelection({
-      location: { "block-uid": focused["block-uid"], "window-id": focused["window-id"] || "main-window" },
-      selection: { start: SELECTION_OFFSET },
-    });
+    focusBlock(roamAlphaAPI, focused["block-uid"], focused["window-id"] || "main-window");
     return;
   }
   const parentUid = focused["block-uid"];
@@ -62,14 +91,13 @@ async function addSidenote({ extensionAPI, roamAlphaAPI }) {
     console.warn("[roam-margin-notes] addSidenote: block.create failed", error);
     return;
   }
-  await extensionAPI.ui.setBlockFocusAndSelection({
-    location: { "block-uid": uid, "window-id": focused["window-id"] || "main-window" },
-    selection: { start: SELECTION_OFFSET },
-  });
+  focusBlock(roamAlphaAPI, uid, focused["window-id"] || "main-window");
 }
 
-async function toggleSidenote({ extensionAPI, roamAlphaAPI }) {
-  const focused = getFocusedBlockInfo(extensionAPI);
+async function toggleSidenote({ extensionAPI, roamAlphaAPI, contextUid, contextWindowId }) {
+  const focused = contextUid
+    ? { "block-uid": contextUid, "window-id": contextWindowId || "main-window" }
+    : getFocusedBlockInfo(extensionAPI, roamAlphaAPI);
   if (!focused || !focused["block-uid"]) {
     console.warn("[roam-margin-notes] toggleSidenote: no focused block");
     return;
@@ -85,9 +113,9 @@ async function toggleSidenote({ extensionAPI, roamAlphaAPI }) {
     }
     return;
   }
-  const parentUid = resolveParentUid(focused, roamAlphaAPI);
+  const parentUid = resolveParentUid(focused);
   if (!parentUid) {
-    await addSidenote({ extensionAPI, roamAlphaAPI });
+    await addSidenote({ extensionAPI, roamAlphaAPI, contextUid, contextWindowId });
     return;
   }
   const updated = withMarker(current);
@@ -98,15 +126,20 @@ async function toggleSidenote({ extensionAPI, roamAlphaAPI }) {
   }
 }
 
-async function toggleDisplay({ extensionAPI, onEnabledChange }) {
+async function toggleDisplay({ extensionAPI, applyEnabled }) {
   const current = extensionAPI.settings.get(SETTING_IDS.enabled);
   const next = current == null ? false : !current;
   await extensionAPI.settings.set(SETTING_IDS.enabled, next);
-  if (typeof onEnabledChange === "function") await onEnabledChange(next);
+  if (typeof applyEnabled === "function") await applyEnabled(next);
 }
 
-export async function installCommands({ extensionAPI, roamAlphaAPI, lifecycle, onEnabledChange }) {
-  const args = () => ({ extensionAPI, roamAlphaAPI });
+export async function installCommands({ extensionAPI, roamAlphaAPI, lifecycle, applyEnabled }) {
+  const args = (context) => ({
+    extensionAPI,
+    roamAlphaAPI,
+    contextUid: context?.["block-uid"],
+    contextWindowId: context?.["window-id"],
+  });
 
   await lifecycle.command(extensionAPI.ui.commandPalette, {
     label: "Margin Notes: Add sidenote",
@@ -118,7 +151,7 @@ export async function installCommands({ extensionAPI, roamAlphaAPI, lifecycle, o
   });
   await lifecycle.command(extensionAPI.ui.commandPalette, {
     label: "Margin Notes: Toggle display",
-    callback: () => { void toggleDisplay({ extensionAPI, onEnabledChange }); },
+    callback: () => { void toggleDisplay({ extensionAPI, applyEnabled }); },
   });
 
   if (extensionAPI.ui.slashCommand?.addCommand) {
@@ -138,7 +171,7 @@ export async function installCommands({ extensionAPI, roamAlphaAPI, lifecycle, o
     const menu = extensionAPI.ui.blockContextMenu;
     await menu.addCommand({
       label: "Add sidenote",
-      callback: () => { void addSidenote(args()); },
+      callback: (context) => { void addSidenote(args(context)); },
     });
     lifecycle.add(() => {
       try { menu.removeCommand?.({ label: "Add sidenote" }); } catch (error) {
@@ -148,4 +181,4 @@ export async function installCommands({ extensionAPI, roamAlphaAPI, lifecycle, o
   }
 }
 
-export { addSidenote, toggleSidenote, toggleDisplay };
+export { addSidenote, toggleSidenote, toggleDisplay, getCurrentString, getFocusedBlockInfo };

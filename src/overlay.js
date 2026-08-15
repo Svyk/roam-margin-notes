@@ -3,6 +3,7 @@ import { computeGutterWidth, gutterMode } from "./gutter.js";
 import { SETTING_IDS } from "./settings.js";
 
 const OVERLAY_VERSION = "0.1.0";
+const ARTICLE_ROOT_SELECTOR = ".roam-article, .rm-article-wrapper, .rm-sidebar-outline-wrapper";
 
 function ensureOverlayRoot(lifecycle) {
   let root = document.querySelector("div.rmn-root");
@@ -26,9 +27,10 @@ function findArticleRect() {
   return article ? article.getBoundingClientRect() : null;
 }
 
-function focusUid(extensionAPI, uid, windowId = "main-window") {
+function focusUid(roamAlphaAPI, uid, windowId = "main-window") {
+  if (!roamAlphaAPI?.ui?.setBlockFocusAndSelection) return;
   try {
-    extensionAPI.ui.setBlockFocusAndSelection({
+    roamAlphaAPI.ui.setBlockFocusAndSelection({
       location: { "block-uid": uid, "window-id": windowId },
     });
   } catch (error) {
@@ -36,16 +38,10 @@ function focusUid(extensionAPI, uid, windowId = "main-window") {
   }
 }
 
-function renderWide(root, notes, extensionAPI) {
-  const articleRect = findArticleRect();
+function renderWideForParent(root, notes, parentEl, parentRect, articleRect, roamAlphaAPI) {
   const placed = [];
   for (const note of notes) {
-    if (!note.parentUid) continue;
-    const parentEl = document.querySelector(`.roam-block-container[data-block-uid="${CSS.escape(note.parentUid)}"]`);
-    if (!parentEl) continue;
-    const parentRect = parentEl.getBoundingClientRect();
-    const gutter = computeGutterWidth(parentRect, articleRect);
-    if (gutterMode(gutter) !== "side") continue;
+    if (note.parentUid !== parentEl.dataset.blockUid) continue;
     let top = parentRect.top;
     for (const prev of placed) {
       if (prev.right !== parentRect.right) continue;
@@ -58,38 +54,27 @@ function renderWide(root, notes, extensionAPI) {
     el.style.left = `${parentRect.right + 8}px`;
     el.style.top = `${top}px`;
     el.style.maxWidth = `${Math.max(0, articleRect.right - parentRect.right - 16)}px`;
-    el.addEventListener("click", () => focusUid(extensionAPI, note.uid));
+    el.addEventListener("click", () => focusUid(roamAlphaAPI, note.uid));
     root.append(el);
     placed.push({ right: parentRect.right, bottom: top + el.getBoundingClientRect().height });
   }
 }
 
-function renderNarrow(root, notes, extensionAPI) {
-  const grouped = new Map();
-  for (const note of notes) {
-    if (!note.parentUid) continue;
-    if (!grouped.has(note.parentUid)) grouped.set(note.parentUid, []);
-    grouped.get(note.parentUid).push(note);
-  }
-  for (const [parentUid, group] of grouped) {
-    const parentEl = document.querySelector(`.roam-block-container[data-block-uid="${CSS.escape(parentUid)}"]`);
-    if (!parentEl) continue;
-    const parentRect = parentEl.getBoundingClientRect();
-    const ear = document.createElement("div");
-    ear.className = "rmn-ear";
-    ear.style.position = "absolute";
-    ear.style.left = `${parentRect.right - 16}px`;
-    ear.style.top = `${parentRect.top}px`;
-    ear.addEventListener("click", (event) => {
-      event.stopPropagation();
-      openPop(root, parentRect, group, extensionAPI);
-    });
-    root.append(ear);
-  }
+function renderEarForParent(root, notes, parentEl, parentRect, roamAlphaAPI) {
+  const ear = document.createElement("div");
+  ear.className = "rmn-ear";
+  ear.style.position = "absolute";
+  ear.style.left = `${parentRect.right - 16}px`;
+  ear.style.top = `${parentRect.top}px`;
+  ear.addEventListener("click", (event) => {
+    event.stopPropagation();
+    openPop(root, parentRect, notes, roamAlphaAPI);
+  });
+  root.append(ear);
 }
 
 let openPopEl = null;
-function openPop(root, parentRect, notes, extensionAPI) {
+function openPop(root, parentRect, notes, roamAlphaAPI) {
   closePop();
   const pop = document.createElement("div");
   pop.className = "rmn-pop";
@@ -101,7 +86,7 @@ function openPop(root, parentRect, notes, extensionAPI) {
     row.className = "rmn-pop__row";
     row.textContent = note.text || "(empty)";
     row.addEventListener("click", () => {
-      focusUid(extensionAPI, note.uid);
+      focusUid(roamAlphaAPI, note.uid);
       closePop();
     });
     pop.append(row);
@@ -118,58 +103,66 @@ function closePop() {
   }
 }
 
-function renderOverlay(notes, extensionAPI, lifecycle) {
+function renderOverlay(notes, extensionAPI, roamAlphaAPI, lifecycle) {
   const root = ensureOverlayRoot(lifecycle);
   root.replaceChildren();
   closePop();
   if (!notes.length) return;
   const articleRect = findArticleRect();
   if (!articleRect) return;
-  let anyWide = false;
+  const byParent = new Map();
   for (const note of notes) {
     if (!note.parentUid) continue;
-    const parentEl = document.querySelector(`.roam-block-container[data-block-uid="${CSS.escape(note.parentUid)}"]`);
-    if (!parentEl) continue;
-    const gutter = computeGutterWidth(parentEl.getBoundingClientRect(), articleRect);
-    if (gutterMode(gutter) === "side") { anyWide = true; break; }
+    if (!byParent.has(note.parentUid)) byParent.set(note.parentUid, []);
+    byParent.get(note.parentUid).push(note);
   }
-  if (anyWide) renderWide(root, notes, extensionAPI);
-  else renderNarrow(root, notes, extensionAPI);
+  for (const [parentUid, group] of byParent) {
+    const parentEl = document.querySelector(`.roam-block-container[data-block-uid="${CSS.escape(parentUid)}"]`);
+    if (!parentEl) continue;
+    const parentRect = parentEl.getBoundingClientRect();
+    const gutter = computeGutterWidth(parentRect, articleRect);
+    if (gutterMode(gutter) === "side") renderWideForParent(root, group, parentEl, parentRect, articleRect, roamAlphaAPI);
+    else renderEarForParent(root, group, parentEl, parentRect, roamAlphaAPI);
+  }
 }
 
-export function refresh(extensionAPI, lifecycle) {
-  if (extensionAPI?.settings?.get?.(SETTING_IDS.enabled) === false) {
-    teardownDisplay();
-    return;
-  }
+export function refresh(extensionAPI, roamAlphaAPI, lifecycle, enabledFlag) {
+  const enabled = enabledFlag != null
+    ? enabledFlag
+    : extensionAPI?.settings?.get?.(SETTING_IDS.enabled);
+  if (enabled === false) return;
   const notes = collectNotes();
   applyMuteCss(notes, lifecycle);
-  renderOverlay(notes, extensionAPI, lifecycle);
+  renderOverlay(notes, extensionAPI, roamAlphaAPI, lifecycle);
 }
 
 let displayInstalled = false;
+let enabledState = true;
 
-export function installDisplay({ extensionAPI, lifecycle }) {
+export function installDisplay({ extensionAPI, roamAlphaAPI, lifecycle, enabledFlag }) {
   if (displayInstalled) {
-    refresh(extensionAPI, lifecycle);
+    refresh(extensionAPI, roamAlphaAPI, lifecycle, enabledFlag);
     return;
   }
   displayInstalled = true;
+  enabledState = enabledFlag != null
+    ? enabledFlag
+    : extensionAPI?.settings?.get?.(SETTING_IDS.enabled);
   lifecycle.add(() => { displayInstalled = false; });
   let scheduled = false;
   const schedule = () => {
+    if (enabledState === false) return;
     if (scheduled) return;
     scheduled = true;
     requestAnimationFrame(() => {
       scheduled = false;
-      refresh(extensionAPI, lifecycle);
+      refresh(extensionAPI, roamAlphaAPI, lifecycle, enabledState);
     });
   };
 
   lifecycle.event(window, "scroll", schedule, { capture: true, passive: true });
   lifecycle.event(window, "resize", schedule, { passive: true });
 
-  const articleRoots = () => document.querySelectorAll(".roam-article, .rm-article-wrapper, .rm-sidebar-outline-wrapper");
   const observer = new MutationObserver((mutations) => {
     for (const mutation of mutations) {
       if (mutation.type !== "childList") continue;
@@ -182,11 +175,21 @@ export function installDisplay({ extensionAPI, lifecycle }) {
       }
     }
   });
-  const attach = () => {
-    for (const root of articleRoots()) observer.observe(root, { childList: true, subtree: true });
+
+  const articleRoots = () => document.querySelectorAll(ARTICLE_ROOT_SELECTOR);
+  const attachArticleRoots = () => {
+    const roots = articleRoots();
+    if (!roots.length) return false;
+    for (const root of roots) observer.observe(root, { childList: true, subtree: true });
+    return true;
   };
-  attach();
-  lifecycle.observer(observer, document.body, { childList: true, subtree: true });
+  if (!attachArticleRoots()) {
+    const bodyObserver = new MutationObserver(() => {
+      if (attachArticleRoots()) bodyObserver.disconnect();
+    });
+    bodyObserver.observe(document.body, { childList: true, subtree: true });
+    lifecycle.add(() => bodyObserver.disconnect());
+  }
   lifecycle.add(() => observer.disconnect());
 
   schedule();
@@ -197,6 +200,16 @@ export function teardownDisplay() {
   removeMuteStyle();
   removeOverlayRoot();
   closePop();
+}
+
+export function applyEnabled(enabled, { extensionAPI, roamAlphaAPI, lifecycle }) {
+  enabledState = enabled;
+  if (enabled) {
+    if (displayInstalled) refresh(extensionAPI, roamAlphaAPI, lifecycle, true);
+    else if (typeof document !== "undefined") installDisplay({ extensionAPI, roamAlphaAPI, lifecycle, enabledFlag: true });
+  } else {
+    teardownDisplay();
+  }
 }
 
 export function markDisplayUninstalled() {
