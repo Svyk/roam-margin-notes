@@ -18,14 +18,20 @@ export async function onload({ extensionAPI, extension }) {
 
     onEnabledChangeRegistered = async (enabled) => {
       if (enabled) {
-        refresh(extensionAPI, lifecycle);
+        if (typeof document !== "undefined") installDisplay({ extensionAPI, lifecycle });
+        else refresh(extensionAPI, lifecycle);
       } else {
         teardownDisplay();
       }
     };
 
     await lifecycle.settingsPanel(extensionAPI, createSettingsPanel(onEnabledChangeRegistered));
-    await installCommands({ extensionAPI, roamAlphaAPI, lifecycle });
+    await installCommands({
+      extensionAPI,
+      roamAlphaAPI,
+      lifecycle,
+      onEnabledChange: onEnabledChangeRegistered,
+    });
 
     const enabled = extensionAPI.settings.get(SETTING_IDS.enabled);
     if (enabled !== false && typeof document !== "undefined") installDisplay({ extensionAPI, lifecycle });

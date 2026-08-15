@@ -12,12 +12,12 @@ function fakeExtensionApi() {
   };
   const slashCommands = new Map();
   const slashCommand = {
-    addCommand: async ({ label, handler }) => { slashCommands.set(label, handler); calls.push(["slash:add", label]); return null; },
+    addCommand: async ({ label, callback }) => { slashCommands.set(label, callback); calls.push(["slash:add", label]); return null; },
     removeCommand: async ({ label }) => { slashCommands.delete(label); calls.push(["slash:remove", label]); return null; },
   };
   const blockContextMenuCommands = new Map();
   const blockContextMenu = {
-    addCommand: async ({ label, onClick }) => { blockContextMenuCommands.set(label, onClick); calls.push(["menu:add", label]); return null; },
+    addCommand: async ({ label, callback }) => { blockContextMenuCommands.set(label, callback); calls.push(["menu:add", label]); return null; },
     removeCommand: async ({ label }) => { blockContextMenuCommands.delete(label); calls.push(["menu:remove", label]); return null; },
   };
   return {
@@ -51,10 +51,10 @@ test("extension exports the Roam lifecycle contract and survives repeated unload
   globalThis.window.roamAlphaAPI = {
     util: { generateUID: () => "uid1" },
     data: {
+      pull: () => ({ ":block/string": "" }),
       block: {
         create: async () => null,
         update: async () => null,
-        get: async () => ({ string: "" }),
       },
     },
   };
@@ -83,7 +83,7 @@ test("a second load disposes the previous runtime before registering again", asy
   globalThis.window = globalThis.window || {};
   globalThis.window.roamAlphaAPI = {
     util: { generateUID: () => "uid2" },
-    data: { block: { create: async () => null, update: async () => null, get: async () => ({ string: "" }) } },
+    data: { pull: () => ({ ":block/string": "" }), block: { create: async () => null, update: async () => null } },
   };
 
   await extension.onload({ extensionAPI: firstApi, extension: { version: "one" } });
@@ -99,7 +99,7 @@ test("slash and block-context-menu commands register through extensionAPI even w
   globalThis.window = globalThis.window || {};
   globalThis.window.roamAlphaAPI = {
     util: { generateUID: () => "uid3" },
-    data: { block: { create: async () => null, update: async () => null, get: async () => ({ string: "" }) } },
+    data: { pull: () => ({ ":block/string": "" }), block: { create: async () => null, update: async () => null } },
     ui: { slashCommand: { addCommand: async () => { throw new Error("simulated roamAlphaAPI.ui failure"); } } },
   };
 

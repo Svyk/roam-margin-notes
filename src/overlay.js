@@ -1,5 +1,6 @@
 import { applyMuteCss, collectNotes, removeMuteStyle } from "./mute.js";
 import { computeGutterWidth, gutterMode } from "./gutter.js";
+import { SETTING_IDS } from "./settings.js";
 
 const OVERLAY_VERSION = "0.1.0";
 
@@ -105,7 +106,8 @@ function openPop(root, parentRect, notes, extensionAPI) {
     });
     pop.append(row);
   }
-  document.body.append(pop);
+  pop.style.position = "fixed";
+  root.append(pop);
   openPopEl = pop;
 }
 
@@ -136,12 +138,24 @@ function renderOverlay(notes, extensionAPI, lifecycle) {
 }
 
 export function refresh(extensionAPI, lifecycle) {
+  if (extensionAPI?.settings?.get?.(SETTING_IDS.enabled) === false) {
+    teardownDisplay();
+    return;
+  }
   const notes = collectNotes();
   applyMuteCss(notes, lifecycle);
   renderOverlay(notes, extensionAPI, lifecycle);
 }
 
+let displayInstalled = false;
+
 export function installDisplay({ extensionAPI, lifecycle }) {
+  if (displayInstalled) {
+    refresh(extensionAPI, lifecycle);
+    return;
+  }
+  displayInstalled = true;
+  lifecycle.add(() => { displayInstalled = false; });
   let scheduled = false;
   const schedule = () => {
     if (scheduled) return;
@@ -183,4 +197,8 @@ export function teardownDisplay() {
   removeMuteStyle();
   removeOverlayRoot();
   closePop();
+}
+
+export function markDisplayUninstalled() {
+  displayInstalled = false;
 }

@@ -15,6 +15,12 @@ All notable changes to this project follow [Keep a Changelog](https://keepachang
 - Display layer: mute CSS collapses sidenote blocks (never `display:none`), overlay renders wide gutter notes or narrow dog-ears with a pop list.
 - `MutationObserver` on article/sidebar for added nodes; reposition on scroll/resize.
 - Survive-reload lifecycle tests, marker tests, mute tests, gutter tests.
+
+### Fixed
+
+- Read block strings via `data.pull`, not the non-existent `data.block.get`.
+- Slash and block-context commands use `callback` (Roam Extension API).
+- Palette display toggle actually remounts or tears down the overlay.
 - Modular source and deterministic browser-ESM build with exactly pinned esbuild.
 - Root Depot artifacts and matching GitHub Pages output.
 - Idempotent lifecycle helpers for commands, watches, DOM, events, observers, and timers.
