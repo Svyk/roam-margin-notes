@@ -162,23 +162,25 @@ function resolveFocus(extensionAPI, roamAlphaAPI) {
   return null;
 }
 async function applySideView({ extensionAPI, roamAlphaAPI, contextUid, contextWindowId }) {
-  const uid = contextUid || resolveFocus(extensionAPI, roamAlphaAPI)?.["block-uid"];
+  const focused = resolveFocus(extensionAPI, roamAlphaAPI);
+  const uid = contextUid || focused?.["block-uid"];
   if (!uid) {
     console.warn("[roam-margin-notes] applySideView: no focused block");
     return;
   }
-  const windowId = contextWindowId || "main-window";
+  const windowId = contextWindowId || focused?.["window-id"] || "main-window";
   await setBlockViewType(roamAlphaAPI, uid, SIDE);
   const childUid = await ensureChild(roamAlphaAPI, uid);
   focusBlock(roamAlphaAPI, childUid || uid, windowId);
 }
 async function toggleSideView({ extensionAPI, roamAlphaAPI, contextUid, contextWindowId }) {
-  const uid = contextUid || resolveFocus(extensionAPI, roamAlphaAPI)?.["block-uid"];
+  const focused = resolveFocus(extensionAPI, roamAlphaAPI);
+  const uid = contextUid || focused?.["block-uid"];
   if (!uid) {
     console.warn("[roam-margin-notes] toggleSideView: no focused block");
     return;
   }
-  const windowId = contextWindowId || "main-window";
+  const windowId = contextWindowId || focused?.["window-id"] || "main-window";
   const info = getBlockViewInfo(roamAlphaAPI, uid);
   if (isSideView(info.viewType)) {
     await setBlockViewType(roamAlphaAPI, uid, OUTLINE);
