@@ -1,0 +1,400 @@
+{
+ "strings": [
+  "plain text, no attribute",
+  "about:: ((abc123def))",
+  "supports:: ((hl2)) ((hl3))",
+  "supports:: ((hl2)),((hl3))",
+  "supports:: ((hl2)), ((hl3))",
+  "see also::",
+  "see also::   ",
+  "questions:: ((blk5))",
+  "quote:: the exact highlighted words",
+  "Status:: Active",
+  "Owner:: [[Jane Doe]]",
+  "Tags::",
+  "[[Owner]]:: [[Jane Doe]]",
+  "[[a [[b]]]]:: ((x1))",
+  "[[a]] [[b]]:: ((x1))",
+  "a]]:: ((x1))",
+  "roam/meta::",
+  "roam/meta:: inert note",
+  "BT_attrDue:: [[December 15th, 2026]]",
+  "BT_attrProject:: [[Bridges]]",
+  "mixed:: ((a1)) [[Page]] #tag",
+  "mixed:: ((a1)) and text",
+  "mixed:: text ((a1))",
+  "code:: `((a1))`",
+  "`code`:: ((a1))",
+  "contradicts:: ((a1)) #.hidden",
+  "contradicts:: #.hidden",
+  "contradicts:: #[[.hidden class]] ((a1))",
+  "#.cls name:: ((a1))",
+  "tagged:: #[[multi word]] #single",
+  "tagged:: #[[]]",
+  "nested:: [[a [[b]] c]]",
+  "unbalanced:: [[a",
+  "uid chars:: ((a-B_9xYz0))",
+  "bad uid:: ((a b))",
+  "bad uid:: ((a.b))",
+  " leading space:: ((a1))",
+  "trailing:: ((a1))   ",
+  "two lines:: ((a1))\n((a2))",
+  "x:: y:: ((a1))",
+  "a:b:: ((a1))",
+  "this name is exactly sixty characters long, padded out to 60:: ((a1))",
+  "this name is longer than sixty characters long, padded out to 61 c:: ((a1))",
+  "::",
+  ":: ((a1))",
+  "empty tag:: #",
+  "hash in text:: a#b",
+  "url:: https://example.com/#anchor",
+  "alias:: [tea]([[Tea]])",
+  "block alias:: [tea](((a1)))",
+  "embed:: {{embed: ((a1))}}",
+  "ref then tag:: ((a1))#tag",
+  "tag then ref:: #tag((a1))",
+  "only page refs:: [[Tea]] [[Green Tea]]",
+  "((a1))",
+  "((a1)) ((a2))",
+  "  ((a1))  ",
+  "((a1)), ((a2))",
+  "[[Page]] ((a1)) #t",
+  "text ((a1)) text",
+  "#.only-class",
+  "",
+  "   ",
+  "**bold**:: ((a1))",
+  "quote::",
+  "About:: ((a1))"
+ ],
+ "trees": [
+  {
+   "name": "contract example",
+   "note": {
+    "uid": "n1",
+    "string": "Their second argument assumes what it sets out to prove",
+    "children": [
+     {
+      "uid": "c1",
+      "string": "contradicts:: ((hl1))",
+      "children": [],
+      "order": 0
+     },
+     {
+      "uid": "c2",
+      "string": "supports:: ((hl2)) ((hl3))",
+      "children": [],
+      "order": 1
+     },
+     {
+      "uid": "c3",
+      "string": "see also::",
+      "children": [
+       {
+        "uid": "c3a",
+        "string": "((hl4))",
+        "children": [],
+        "order": 0
+       }
+      ],
+      "order": 2
+     },
+     {
+      "uid": "c4",
+      "string": "questions:: ((blk5))",
+      "children": [
+       {
+        "uid": "c4q",
+        "string": "quote:: the exact highlighted words",
+        "children": [],
+        "order": 0
+       }
+      ],
+      "order": 3
+     }
+    ]
+   }
+  },
+  {
+   "name": "roam/meta holds links",
+   "note": {
+    "uid": "n2",
+    "string": "Tea cools faster in a wide cup",
+    "children": [
+     {
+      "uid": "m1",
+      "string": "roam/meta::",
+      "children": [
+       {
+        "uid": "m1a",
+        "string": "about:: ((hlA))",
+        "children": [],
+        "order": 0
+       },
+       {
+        "uid": "m1b",
+        "string": "see also::",
+        "children": [
+         {
+          "uid": "m1b1",
+          "string": "((hlB)) ((hlC))",
+          "children": [],
+          "order": 0
+         }
+        ],
+        "order": 1
+       }
+      ],
+      "order": 0
+     },
+     {
+      "uid": "m2",
+      "string": "about:: ((hlD))",
+      "children": [],
+      "order": 1
+     }
+    ]
+   }
+  },
+  {
+   "name": "text tails and mixed refs",
+   "note": {
+    "uid": "n3",
+    "string": "A note on bridges",
+    "children": [
+     {
+      "uid": "t1",
+      "string": "about:: the arch, mostly",
+      "children": [],
+      "order": 0
+     },
+     {
+      "uid": "t2",
+      "string": "about:: ((hlA)), ((hlB))",
+      "children": [],
+      "order": 1
+     },
+     {
+      "uid": "t3",
+      "string": "about:: ((hlA)) [[Bridges]] #span",
+      "children": [],
+      "order": 2
+     },
+     {
+      "uid": "t4",
+      "string": "about:: ((hlA)) plus words",
+      "children": [],
+      "order": 3
+     }
+    ]
+   }
+  },
+  {
+   "name": "duplicates and order",
+   "note": {
+    "uid": "n4",
+    "string": "Steeping time matters",
+    "children": [
+     {
+      "uid": "d3",
+      "string": "about:: ((hlA))",
+      "children": [],
+      "order": 2
+     },
+     {
+      "uid": "d1",
+      "string": "about:: ((hlA)) ((hlA))",
+      "children": [],
+      "order": 0
+     },
+     {
+      "uid": "d2",
+      "string": "see::",
+      "children": [
+       {
+        "uid": "d2b",
+        "string": "((hlB))",
+        "children": [],
+        "order": 1
+       },
+       {
+        "uid": "d2a",
+        "string": "((hlA))",
+        "children": [],
+        "order": 0
+       }
+      ],
+      "order": 1
+     }
+    ]
+   }
+  },
+  {
+   "name": "tail and children",
+   "note": {
+    "uid": "n5",
+    "string": "Suspension bridges sway",
+    "children": [
+     {
+      "uid": "k1",
+      "string": "about:: ((hlA))",
+      "children": [
+       {
+        "uid": "k1a",
+        "string": "((hlB))",
+        "children": [],
+        "order": 0
+       },
+       {
+        "uid": "k1b",
+        "string": "a comment",
+        "children": [],
+        "order": 1
+       }
+      ],
+      "order": 0
+     },
+     {
+      "uid": "k2",
+      "string": "see::",
+      "children": [
+       {
+        "uid": "k2a",
+        "string": "((hlC))",
+        "children": [],
+        "order": 0
+       },
+       {
+        "uid": "k2b",
+        "string": "plain text child",
+        "children": [],
+        "order": 1
+       },
+       {
+        "uid": "k2c",
+        "string": "role:: lead",
+        "children": [],
+        "order": 2
+       },
+       {
+        "uid": "k2d",
+        "string": "[[Page]] ((hlD))",
+        "children": [],
+        "order": 3
+       }
+      ],
+      "order": 1
+     }
+    ]
+   }
+  },
+  {
+   "name": "reserved names",
+   "note": {
+    "uid": "n6",
+    "string": "Green tea notes",
+    "children": [
+     {
+      "uid": "r1",
+      "string": "BT_attrProject:: ((hlA))",
+      "children": [],
+      "order": 0
+     },
+     {
+      "uid": "r2",
+      "string": "quote:: some words",
+      "children": [],
+      "order": 1
+     },
+     {
+      "uid": "r3",
+      "string": "Quote:: ((hlB))",
+      "children": [],
+      "order": 2
+     },
+     {
+      "uid": "r4",
+      "string": "[[about]]:: ((hlC))",
+      "children": [],
+      "order": 3
+     }
+    ]
+   }
+  },
+  {
+   "name": "nested pass-through",
+   "note": {
+    "uid": "n7",
+    "string": "Cast iron kettles",
+    "children": [
+     {
+      "uid": "p1",
+      "string": "roam/meta::",
+      "children": [
+       {
+        "uid": "p1a",
+        "string": "roam/meta::",
+        "children": [
+         {
+          "uid": "p1a1",
+          "string": "deep:: ((hlA))",
+          "children": [],
+          "order": 0
+         }
+        ],
+        "order": 0
+       }
+      ],
+      "order": 0
+     },
+     {
+      "uid": "p2",
+      "string": "roam/meta:: inert ((hlB))",
+      "children": [],
+      "order": 1
+     }
+    ]
+   }
+  },
+  {
+   "name": "empty bare and blank children",
+   "note": {
+    "uid": "n8",
+    "string": "Loose leaf or bags",
+    "children": [
+     {
+      "uid": "e1",
+      "string": "about::",
+      "children": [],
+      "order": 0
+     },
+     {
+      "uid": "e2",
+      "string": "see::",
+      "children": [
+       {
+        "uid": "e2a",
+        "string": "",
+        "children": [],
+        "order": 0
+       },
+       {
+        "uid": "e2b",
+        "string": "   ",
+        "children": [],
+        "order": 1
+       },
+       {
+        "uid": "e2c",
+        "string": "#.cls ((hlA))",
+        "children": [],
+        "order": 2
+       }
+      ],
+      "order": 1
+     }
+    ]
+   }
+  }
+ ]
+}
