@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Margin notes kit demo</title>
+<link rel="stylesheet" href="../src/kit/kit.css">
+<style>
+  html, body { margin: 0; height: 100%; }
+  body { font: 16px/1.6 Georgia, "Times New Roman", serif; background: #f7f5ef; color: #2b2925; }
+  body.demo-dark { background: #1f2023; color: #dedad0; }
+  .demo-bar { position: fixed; top: 0; left: 0; right: 0; z-index: 20; display: flex; gap: 8px; align-items: center; padding: 6px 12px; font: 12px/1.4 system-ui, sans-serif; background: rgba(247, 245, 239, 0.94); border-bottom: 1px solid rgba(0, 0, 0, 0.08); }
+  body.demo-dark .demo-bar { background: rgba(31, 32, 35, 0.94); border-bottom-color: rgba(255, 255, 255, 0.08); }
+  .demo-bar button { font: inherit; padding: 2px 8px; border: 1px solid rgba(128, 128, 128, 0.4); border-radius: 3px; background: transparent; color: inherit; cursor: pointer; }
+  .demo-bar output { margin-left: auto; opacity: 0.75; }
+  .demo-reader { position: absolute; top: 34px; left: 0; right: 0; bottom: 0; overflow: auto; }
+  .demo-root { position: relative; max-width: 1040px; margin: 0 auto; padding: 28px 300px 120px 48px; box-sizing: border-box; }
+  .demo-root.demo-narrow { max-width: 720px; padding-right: 40px; }
+  .demo-root.demo-inline { padding-right: 48px; }
+  article h1 { font-size: 28px; font-weight: normal; margin: 0 0 18px; }
+  article p { margin: 0 0 16px; }
+  mark.hl { background: rgba(240, 200, 90, 0.38); color: inherit; border-radius: 2px; cursor: pointer; }
+  body.demo-dark mark.hl { background: rgba(200, 150, 60, 0.32); }
+  mark.hl.demo-hover { background: rgba(240, 180, 60, 0.6); }
+  .demo-body { outline: none; min-height: 1.4em; }
+  .demo-body:focus { box-shadow: inset 0 -1px 0 rgba(128, 128, 128, 0.5); }
+  .demo-chips { position: fixed; top: 34px; left: 0; right: 0; bottom: 0; z-index: 30; display: flex; gap: 40px; align-items: flex-start; padding: 16px; background: #f7f5ef; font: 13px/1.45 system-ui, sans-serif; }
+  body.demo-dark .demo-chips { background: #1f2023; }
+  .demo-chips[hidden] { display: none; }
+  .demo-chips__host { outline: 1px dashed rgba(128, 128, 128, 0.35); }
+  .demo-chips__host--narrow { width: 100px; }
+  .demo-chips__host--wide { width: 320px; }
+</style>
+</head>
+<body>
+<div class="demo-bar">
+  <strong>Margin notes kit</strong>
+  <button type="button" data-act="light">Light</button>
+  <button type="button" data-act="dark">Dark</button>
+  <button type="button" data-act="narrow">Narrow</button>
+  <button type="button" data-act="inline">Inline</button>
+  <button type="button" data-act="column">Column</button>
+  <button type="button" data-act="stress">300-note stress</button>
+  <button type="button" data-act="reset">Essay</button>
+  <button type="button" data-act="chips">Chips</button>
+  <output id="demo-out"></output>
+</div>
+<div class="demo-reader" id="demo-reader">
+  <div class="demo-root" id="demo-root">
+    <article id="demo-article"></article>
+  </div>
+</div>
+<div class="demo-chips" id="demo-chips" hidden>
+  <div class="demo-chips__host demo-chips__host--narrow"></div>
+  <div class="demo-chips__host demo-chips__host--wide"></div>
+</div>
+<script type="module" src="./kit-demo.js"></script>
+</body>
+</html>

@@ -1,0 +1,1624 @@
+{
+ "source": "plexus-Diagram src/model/attr-model.js (parseAttr, refTokens, assertionsOf), default options",
+ "diagramCommit": "022f6e99668f1c272dbdb7ab77d4f52c9ad460e6",
+ "strings": [
+  {
+   "input": "plain text, no attribute",
+   "parseAttr": null,
+   "refTokens": null
+  },
+  {
+   "input": "about:: ((abc123def))",
+   "parseAttr": {
+    "name": "about",
+    "kind": "refs",
+    "tailAt": 7,
+    "tokens": [
+     {
+      "type": "block",
+      "key": "abc123def",
+      "at": 8,
+      "raw": "((abc123def))"
+     }
+    ],
+    "text": ""
+   },
+   "refTokens": null
+  },
+  {
+   "input": "supports:: ((hl2)) ((hl3))",
+   "parseAttr": {
+    "name": "supports",
+    "kind": "refs",
+    "tailAt": 10,
+    "tokens": [
+     {
+      "type": "block",
+      "key": "hl2",
+      "at": 11,
+      "raw": "((hl2))"
+     },
+     {
+      "type": "block",
+      "key": "hl3",
+      "at": 19,
+      "raw": "((hl3))"
+     }
+    ],
+    "text": ""
+   },
+   "refTokens": null
+  },
+  {
+   "input": "supports:: ((hl2)),((hl3))",
+   "parseAttr": {
+    "name": "supports",
+    "kind": "text",
+    "tailAt": 10,
+    "tokens": [],
+    "text": "((hl2)),((hl3))"
+   },
+   "refTokens": null
+  },
+  {
+   "input": "supports:: ((hl2)), ((hl3))",
+   "parseAttr": {
+    "name": "supports",
+    "kind": "text",
+    "tailAt": 10,
+    "tokens": [],
+    "text": "((hl2)), ((hl3))"
+   },
+   "refTokens": null
+  },
+  {
+   "input": "see also::",
+   "parseAttr": {
+    "name": "see also",
+    "kind": "blank",
+    "tailAt": 10,
+    "tokens": [],
+    "text": ""
+   },
+   "refTokens": null
+  },
+  {
+   "input": "see also::   ",
+   "parseAttr": {
+    "name": "see also",
+    "kind": "blank",
+    "tailAt": 10,
+    "tokens": [],
+    "text": ""
+   },
+   "refTokens": null
+  },
+  {
+   "input": "questions:: ((blk5))",
+   "parseAttr": {
+    "name": "questions",
+    "kind": "refs",
+    "tailAt": 11,
+    "tokens": [
+     {
+      "type": "block",
+      "key": "blk5",
+      "at": 12,
+      "raw": "((blk5))"
+     }
+    ],
+    "text": ""
+   },
+   "refTokens": null
+  },
+  {
+   "input": "quote:: the exact highlighted words",
+   "parseAttr": {
+    "name": "quote",
+    "kind": "text",
+    "tailAt": 7,
+    "tokens": [],
+    "text": "the exact highlighted words"
+   },
+   "refTokens": null
+  },
+  {
+   "input": "Status:: Active",
+   "parseAttr": {
+    "name": "Status",
+    "kind": "text",
+    "tailAt": 8,
+    "tokens": [],
+    "text": "Active"
+   },
+   "refTokens": null
+  },
+  {
+   "input": "Owner:: [[Jane Doe]]",
+   "parseAttr": {
+    "name": "Owner",
+    "kind": "refs",
+    "tailAt": 7,
+    "tokens": [
+     {
+      "type": "page",
+      "key": "Jane Doe",
+      "at": 8,
+      "raw": "[[Jane Doe]]"
+     }
+    ],
+    "text": ""
+   },
+   "refTokens": null
+  },
+  {
+   "input": "Tags::",
+   "parseAttr": {
+    "name": "Tags",
+    "kind": "blank",
+    "tailAt": 6,
+    "tokens": [],
+    "text": ""
+   },
+   "refTokens": null
+  },
+  {
+   "input": "[[Owner]]:: [[Jane Doe]]",
+   "parseAttr": {
+    "name": "Owner",
+    "kind": "refs",
+    "tailAt": 11,
+    "tokens": [
+     {
+      "type": "page",
+      "key": "Jane Doe",
+      "at": 12,
+      "raw": "[[Jane Doe]]"
+     }
+    ],
+    "text": ""
+   },
+   "refTokens": null
+  },
+  {
+   "input": "[[a [[b]]]]:: ((x1))",
+   "parseAttr": {
+    "name": "a [[b]]",
+    "kind": "refs",
+    "tailAt": 13,
+    "tokens": [
+     {
+      "type": "block",
+      "key": "x1",
+      "at": 14,
+      "raw": "((x1))"
+     }
+    ],
+    "text": ""
+   },
+   "refTokens": null
+  },
+  {
+   "input": "[[a]] [[b]]:: ((x1))",
+   "parseAttr": {
+    "name": "[[a]] [[b]]",
+    "kind": "refs",
+    "tailAt": 13,
+    "tokens": [
+     {
+      "type": "block",
+      "key": "x1",
+      "at": 14,
+      "raw": "((x1))"
+     }
+    ],
+    "text": ""
+   },
+   "refTokens": null
+  },
+  {
+   "input": "a]]:: ((x1))",
+   "parseAttr": null,
+   "refTokens": null
+  },
+  {
+   "input": "roam/meta::",
+   "parseAttr": {
+    "name": "roam/meta",
+    "kind": "blank",
+    "tailAt": 11,
+    "tokens": [],
+    "text": ""
+   },
+   "refTokens": null
+  },
+  {
+   "input": "roam/meta:: inert note",
+   "parseAttr": {
+    "name": "roam/meta",
+    "kind": "text",
+    "tailAt": 11,
+    "tokens": [],
+    "text": "inert note"
+   },
+   "refTokens": null
+  },
+  {
+   "input": "BT_attrDue:: [[December 15th, 2026]]",
+   "parseAttr": {
+    "name": "BT_attrDue",
+    "kind": "refs",
+    "tailAt": 12,
+    "tokens": [
+     {
+      "type": "page",
+      "key": "December 15th, 2026",
+      "at": 13,
+      "raw": "[[December 15th, 2026]]"
+     }
+    ],
+    "text": ""
+   },
+   "refTokens": null
+  },
+  {
+   "input": "BT_attrProject:: [[Bridges]]",
+   "parseAttr": {
+    "name": "BT_attrProject",
+    "kind": "refs",
+    "tailAt": 16,
+    "tokens": [
+     {
+      "type": "page",
+      "key": "Bridges",
+      "at": 17,
+      "raw": "[[Bridges]]"
+     }
+    ],
+    "text": ""
+   },
+   "refTokens": null
+  },
+  {
+   "input": "mixed:: ((a1)) [[Page]] #tag",
+   "parseAttr": {
+    "name": "mixed",
+    "kind": "refs",
+    "tailAt": 7,
+    "tokens": [
+     {
+      "type": "block",
+      "key": "a1",
+      "at": 8,
+      "raw": "((a1))"
+     },
+     {
+      "type": "page",
+      "key": "Page",
+      "at": 15,
+      "raw": "[[Page]]"
+     },
+     {
+      "type": "tag",
+      "key": "tag",
+      "at": 24,
+      "raw": "#tag"
+     }
+    ],
+    "text": ""
+   },
+   "refTokens": null
+  },
+  {
+   "input": "mixed:: ((a1)) and text",
+   "parseAttr": {
+    "name": "mixed",
+    "kind": "text",
+    "tailAt": 7,
+    "tokens": [],
+    "text": "((a1)) and text"
+   },
+   "refTokens": null
+  },
+  {
+   "input": "mixed:: text ((a1))",
+   "parseAttr": {
+    "name": "mixed",
+    "kind": "text",
+    "tailAt": 7,
+    "tokens": [],
+    "text": "text ((a1))"
+   },
+   "refTokens": null
+  },
+  {
+   "input": "code:: `((a1))`",
+   "parseAttr": {
+    "name": "code",
+    "kind": "text",
+    "tailAt": 6,
+    "tokens": [],
+    "text": "`((a1))`"
+   },
+   "refTokens": null
+  },
+  {
+   "input": "`code`:: ((a1))",
+   "parseAttr": {
+    "name": "`code`",
+    "kind": "refs",
+    "tailAt": 8,
+    "tokens": [
+     {
+      "type": "block",
+      "key": "a1",
+      "at": 9,
+      "raw": "((a1))"
+     }
+    ],
+    "text": ""
+   },
+   "refTokens": null
+  },
+  {
+   "input": "contradicts:: ((a1)) #.hidden",
+   "parseAttr": {
+    "name": "contradicts",
+    "kind": "refs",
+    "tailAt": 13,
+    "tokens": [
+     {
+      "type": "block",
+      "key": "a1",
+      "at": 14,
+      "raw": "((a1))"
+     }
+    ],
+    "text": ""
+   },
+   "refTokens": null
+  },
+  {
+   "input": "contradicts:: #.hidden",
+   "parseAttr": {
+    "name": "contradicts",
+    "kind": "blank",
+    "tailAt": 13,
+    "tokens": [],
+    "text": ""
+   },
+   "refTokens": null
+  },
+  {
+   "input": "contradicts:: #[[.hidden class]] ((a1))",
+   "parseAttr": {
+    "name": "contradicts",
+    "kind": "refs",
+    "tailAt": 13,
+    "tokens": [
+     {
+      "type": "block",
+      "key": "a1",
+      "at": 33,
+      "raw": "((a1))"
+     }
+    ],
+    "text": ""
+   },
+   "refTokens": null
+  },
+  {
+   "input": "#.cls name:: ((a1))",
+   "parseAttr": {
+    "name": "name",
+    "kind": "refs",
+    "tailAt": 12,
+    "tokens": [
+     {
+      "type": "block",
+      "key": "a1",
+      "at": 13,
+      "raw": "((a1))"
+     }
+    ],
+    "text": ""
+   },
+   "refTokens": null
+  },
+  {
+   "input": "tagged:: #[[multi word]] #single",
+   "parseAttr": {
+    "name": "tagged",
+    "kind": "refs",
+    "tailAt": 8,
+    "tokens": [
+     {
+      "type": "tag",
+      "key": "multi word",
+      "at": 9,
+      "raw": "#[[multi word]]"
+     },
+     {
+      "type": "tag",
+      "key": "single",
+      "at": 25,
+      "raw": "#single"
+     }
+    ],
+    "text": ""
+   },
+   "refTokens": null
+  },
+  {
+   "input": "tagged:: #[[]]",
+   "parseAttr": {
+    "name": "tagged",
+    "kind": "text",
+    "tailAt": 8,
+    "tokens": [],
+    "text": "#[[]]"
+   },
+   "refTokens": null
+  },
+  {
+   "input": "nested:: [[a [[b]] c]]",
+   "parseAttr": {
+    "name": "nested",
+    "kind": "refs",
+    "tailAt": 8,
+    "tokens": [
+     {
+      "type": "page",
+      "key": "a [[b]] c",
+      "at": 9,
+      "raw": "[[a [[b]] c]]"
+     }
+    ],
+    "text": ""
+   },
+   "refTokens": null
+  },
+  {
+   "input": "unbalanced:: [[a",
+   "parseAttr": {
+    "name": "unbalanced",
+    "kind": "text",
+    "tailAt": 12,
+    "tokens": [],
+    "text": "[[a"
+   },
+   "refTokens": null
+  },
+  {
+   "input": "uid chars:: ((a-B_9xYz0))",
+   "parseAttr": {
+    "name": "uid chars",
+    "kind": "refs",
+    "tailAt": 11,
+    "tokens": [
+     {
+      "type": "block",
+      "key": "a-B_9xYz0",
+      "at": 12,
+      "raw": "((a-B_9xYz0))"
+     }
+    ],
+    "text": ""
+   },
+   "refTokens": null
+  },
+  {
+   "input": "bad uid:: ((a b))",
+   "parseAttr": {
+    "name": "bad uid",
+    "kind": "text",
+    "tailAt": 9,
+    "tokens": [],
+    "text": "((a b))"
+   },
+   "refTokens": null
+  },
+  {
+   "input": "bad uid:: ((a.b))",
+   "parseAttr": {
+    "name": "bad uid",
+    "kind": "text",
+    "tailAt": 9,
+    "tokens": [],
+    "text": "((a.b))"
+   },
+   "refTokens": null
+  },
+  {
+   "input": " leading space:: ((a1))",
+   "parseAttr": {
+    "name": "leading space",
+    "kind": "refs",
+    "tailAt": 16,
+    "tokens": [
+     {
+      "type": "block",
+      "key": "a1",
+      "at": 17,
+      "raw": "((a1))"
+     }
+    ],
+    "text": ""
+   },
+   "refTokens": null
+  },
+  {
+   "input": "trailing:: ((a1))   ",
+   "parseAttr": {
+    "name": "trailing",
+    "kind": "refs",
+    "tailAt": 10,
+    "tokens": [
+     {
+      "type": "block",
+      "key": "a1",
+      "at": 11,
+      "raw": "((a1))"
+     }
+    ],
+    "text": ""
+   },
+   "refTokens": null
+  },
+  {
+   "input": "two lines:: ((a1))\n((a2))",
+   "parseAttr": {
+    "name": "two lines",
+    "kind": "refs",
+    "tailAt": 11,
+    "tokens": [
+     {
+      "type": "block",
+      "key": "a1",
+      "at": 12,
+      "raw": "((a1))"
+     },
+     {
+      "type": "block",
+      "key": "a2",
+      "at": 19,
+      "raw": "((a2))"
+     }
+    ],
+    "text": ""
+   },
+   "refTokens": null
+  },
+  {
+   "input": "x:: y:: ((a1))",
+   "parseAttr": {
+    "name": "x",
+    "kind": "text",
+    "tailAt": 3,
+    "tokens": [],
+    "text": "y:: ((a1))"
+   },
+   "refTokens": null
+  },
+  {
+   "input": "a:b:: ((a1))",
+   "parseAttr": null,
+   "refTokens": null
+  },
+  {
+   "input": "this name is exactly sixty characters long, padded out to 60:: ((a1))",
+   "parseAttr": {
+    "name": "this name is exactly sixty characters long, padded out to 60",
+    "kind": "refs",
+    "tailAt": 62,
+    "tokens": [
+     {
+      "type": "block",
+      "key": "a1",
+      "at": 63,
+      "raw": "((a1))"
+     }
+    ],
+    "text": ""
+   },
+   "refTokens": null
+  },
+  {
+   "input": "this name is longer than sixty characters long, padded out to 61 c:: ((a1))",
+   "parseAttr": null,
+   "refTokens": null
+  },
+  {
+   "input": "::",
+   "parseAttr": null,
+   "refTokens": null
+  },
+  {
+   "input": ":: ((a1))",
+   "parseAttr": null,
+   "refTokens": null
+  },
+  {
+   "input": "empty tag:: #",
+   "parseAttr": {
+    "name": "empty tag",
+    "kind": "text",
+    "tailAt": 11,
+    "tokens": [],
+    "text": "#"
+   },
+   "refTokens": null
+  },
+  {
+   "input": "hash in text:: a#b",
+   "parseAttr": {
+    "name": "hash in text",
+    "kind": "text",
+    "tailAt": 14,
+    "tokens": [],
+    "text": "a#b"
+   },
+   "refTokens": null
+  },
+  {
+   "input": "url:: https://example.com/#anchor",
+   "parseAttr": {
+    "name": "url",
+    "kind": "text",
+    "tailAt": 5,
+    "tokens": [],
+    "text": "https://example.com/#anchor"
+   },
+   "refTokens": null
+  },
+  {
+   "input": "alias:: [tea]([[Tea]])",
+   "parseAttr": {
+    "name": "alias",
+    "kind": "text",
+    "tailAt": 7,
+    "tokens": [],
+    "text": "[tea]([[Tea]])"
+   },
+   "refTokens": null
+  },
+  {
+   "input": "block alias:: [tea](((a1)))",
+   "parseAttr": {
+    "name": "block alias",
+    "kind": "text",
+    "tailAt": 13,
+    "tokens": [],
+    "text": "[tea](((a1)))"
+   },
+   "refTokens": null
+  },
+  {
+   "input": "embed:: {{embed: ((a1))}}",
+   "parseAttr": {
+    "name": "embed",
+    "kind": "text",
+    "tailAt": 7,
+    "tokens": [],
+    "text": "{{embed: ((a1))}}"
+   },
+   "refTokens": null
+  },
+  {
+   "input": "ref then tag:: ((a1))#tag",
+   "parseAttr": {
+    "name": "ref then tag",
+    "kind": "refs",
+    "tailAt": 14,
+    "tokens": [
+     {
+      "type": "block",
+      "key": "a1",
+      "at": 15,
+      "raw": "((a1))"
+     },
+     {
+      "type": "tag",
+      "key": "tag",
+      "at": 21,
+      "raw": "#tag"
+     }
+    ],
+    "text": ""
+   },
+   "refTokens": null
+  },
+  {
+   "input": "tag then ref:: #tag((a1))",
+   "parseAttr": {
+    "name": "tag then ref",
+    "kind": "refs",
+    "tailAt": 14,
+    "tokens": [
+     {
+      "type": "tag",
+      "key": "tag((a1))",
+      "at": 15,
+      "raw": "#tag((a1))"
+     }
+    ],
+    "text": ""
+   },
+   "refTokens": null
+  },
+  {
+   "input": "only page refs:: [[Tea]] [[Green Tea]]",
+   "parseAttr": {
+    "name": "only page refs",
+    "kind": "refs",
+    "tailAt": 16,
+    "tokens": [
+     {
+      "type": "page",
+      "key": "Tea",
+      "at": 17,
+      "raw": "[[Tea]]"
+     },
+     {
+      "type": "page",
+      "key": "Green Tea",
+      "at": 25,
+      "raw": "[[Green Tea]]"
+     }
+    ],
+    "text": ""
+   },
+   "refTokens": null
+  },
+  {
+   "input": "((a1))",
+   "parseAttr": null,
+   "refTokens": [
+    {
+     "type": "block",
+     "key": "a1",
+     "at": 0,
+     "raw": "((a1))"
+    }
+   ]
+  },
+  {
+   "input": "((a1)) ((a2))",
+   "parseAttr": null,
+   "refTokens": [
+    {
+     "type": "block",
+     "key": "a1",
+     "at": 0,
+     "raw": "((a1))"
+    },
+    {
+     "type": "block",
+     "key": "a2",
+     "at": 7,
+     "raw": "((a2))"
+    }
+   ]
+  },
+  {
+   "input": "  ((a1))  ",
+   "parseAttr": null,
+   "refTokens": [
+    {
+     "type": "block",
+     "key": "a1",
+     "at": 2,
+     "raw": "((a1))"
+    }
+   ]
+  },
+  {
+   "input": "((a1)), ((a2))",
+   "parseAttr": null,
+   "refTokens": null
+  },
+  {
+   "input": "[[Page]] ((a1)) #t",
+   "parseAttr": null,
+   "refTokens": [
+    {
+     "type": "page",
+     "key": "Page",
+     "at": 0,
+     "raw": "[[Page]]"
+    },
+    {
+     "type": "block",
+     "key": "a1",
+     "at": 9,
+     "raw": "((a1))"
+    },
+    {
+     "type": "tag",
+     "key": "t",
+     "at": 16,
+     "raw": "#t"
+    }
+   ]
+  },
+  {
+   "input": "text ((a1)) text",
+   "parseAttr": null,
+   "refTokens": null
+  },
+  {
+   "input": "#.only-class",
+   "parseAttr": null,
+   "refTokens": null
+  },
+  {
+   "input": "",
+   "parseAttr": null,
+   "refTokens": null
+  },
+  {
+   "input": "   ",
+   "parseAttr": null,
+   "refTokens": null
+  },
+  {
+   "input": "**bold**:: ((a1))",
+   "parseAttr": {
+    "name": "**bold**",
+    "kind": "refs",
+    "tailAt": 10,
+    "tokens": [
+     {
+      "type": "block",
+      "key": "a1",
+      "at": 11,
+      "raw": "((a1))"
+     }
+    ],
+    "text": ""
+   },
+   "refTokens": null
+  },
+  {
+   "input": "quote::",
+   "parseAttr": {
+    "name": "quote",
+    "kind": "blank",
+    "tailAt": 7,
+    "tokens": [],
+    "text": ""
+   },
+   "refTokens": null
+  },
+  {
+   "input": "About:: ((a1))",
+   "parseAttr": {
+    "name": "About",
+    "kind": "refs",
+    "tailAt": 7,
+    "tokens": [
+     {
+      "type": "block",
+      "key": "a1",
+      "at": 8,
+      "raw": "((a1))"
+     }
+    ],
+    "text": ""
+   },
+   "refTokens": null
+  }
+ ],
+ "trees": [
+  {
+   "name": "contract example",
+   "note": {
+    "uid": "n1",
+    "string": "Their second argument assumes what it sets out to prove",
+    "children": [
+     {
+      "uid": "c1",
+      "string": "contradicts:: ((hl1))",
+      "children": [],
+      "order": 0
+     },
+     {
+      "uid": "c2",
+      "string": "supports:: ((hl2)) ((hl3))",
+      "children": [],
+      "order": 1
+     },
+     {
+      "uid": "c3",
+      "string": "see also::",
+      "children": [
+       {
+        "uid": "c3a",
+        "string": "((hl4))",
+        "children": [],
+        "order": 0
+       }
+      ],
+      "order": 2
+     },
+     {
+      "uid": "c4",
+      "string": "questions:: ((blk5))",
+      "children": [
+       {
+        "uid": "c4q",
+        "string": "quote:: the exact highlighted words",
+        "children": [],
+        "order": 0
+       }
+      ],
+      "order": 3
+     }
+    ]
+   },
+   "assertions": [
+    {
+     "name": "contradicts",
+     "uid": "c1",
+     "form": "tail",
+     "values": [
+      {
+       "kind": "block",
+       "key": "hl1",
+       "uid": "c1"
+      }
+     ],
+     "rel": []
+    },
+    {
+     "name": "supports",
+     "uid": "c2",
+     "form": "tail",
+     "values": [
+      {
+       "kind": "block",
+       "key": "hl2",
+       "uid": "c2"
+      },
+      {
+       "kind": "block",
+       "key": "hl3",
+       "uid": "c2"
+      }
+     ],
+     "rel": []
+    },
+    {
+     "name": "see also",
+     "uid": "c3",
+     "form": "children",
+     "values": [
+      {
+       "kind": "block",
+       "key": "hl4",
+       "uid": "c3a"
+      }
+     ],
+     "rel": []
+    },
+    {
+     "name": "questions",
+     "uid": "c4",
+     "form": "tail",
+     "values": [
+      {
+       "kind": "block",
+       "key": "blk5",
+       "uid": "c4"
+      }
+     ],
+     "rel": [
+      {
+       "name": "quote",
+       "uid": "c4q",
+       "form": "tail",
+       "values": [
+        {
+         "kind": "text",
+         "key": "the exact highlighted words",
+         "uid": "c4q"
+        }
+       ],
+       "rel": []
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "roam/meta holds links",
+   "note": {
+    "uid": "n2",
+    "string": "Tea cools faster in a wide cup",
+    "children": [
+     {
+      "uid": "m1",
+      "string": "roam/meta::",
+      "children": [
+       {
+        "uid": "m1a",
+        "string": "about:: ((hlA))",
+        "children": [],
+        "order": 0
+       },
+       {
+        "uid": "m1b",
+        "string": "see also::",
+        "children": [
+         {
+          "uid": "m1b1",
+          "string": "((hlB)) ((hlC))",
+          "children": [],
+          "order": 0
+         }
+        ],
+        "order": 1
+       }
+      ],
+      "order": 0
+     },
+     {
+      "uid": "m2",
+      "string": "about:: ((hlD))",
+      "children": [],
+      "order": 1
+     }
+    ]
+   },
+   "assertions": [
+    {
+     "name": "about",
+     "uid": "m1a",
+     "form": "tail",
+     "values": [
+      {
+       "kind": "block",
+       "key": "hlA",
+       "uid": "m1a"
+      }
+     ],
+     "rel": []
+    },
+    {
+     "name": "see also",
+     "uid": "m1b",
+     "form": "children",
+     "values": [
+      {
+       "kind": "block",
+       "key": "hlB",
+       "uid": "m1b1"
+      },
+      {
+       "kind": "block",
+       "key": "hlC",
+       "uid": "m1b1"
+      }
+     ],
+     "rel": []
+    },
+    {
+     "name": "about",
+     "uid": "m2",
+     "form": "tail",
+     "values": [
+      {
+       "kind": "block",
+       "key": "hlD",
+       "uid": "m2"
+      }
+     ],
+     "rel": []
+    }
+   ]
+  },
+  {
+   "name": "text tails and mixed refs",
+   "note": {
+    "uid": "n3",
+    "string": "A note on bridges",
+    "children": [
+     {
+      "uid": "t1",
+      "string": "about:: the arch, mostly",
+      "children": [],
+      "order": 0
+     },
+     {
+      "uid": "t2",
+      "string": "about:: ((hlA)), ((hlB))",
+      "children": [],
+      "order": 1
+     },
+     {
+      "uid": "t3",
+      "string": "about:: ((hlA)) [[Bridges]] #span",
+      "children": [],
+      "order": 2
+     },
+     {
+      "uid": "t4",
+      "string": "about:: ((hlA)) plus words",
+      "children": [],
+      "order": 3
+     }
+    ]
+   },
+   "assertions": [
+    {
+     "name": "about",
+     "uid": "t1",
+     "form": "tail",
+     "values": [
+      {
+       "kind": "text",
+       "key": "the arch, mostly",
+       "uid": "t1"
+      }
+     ],
+     "rel": []
+    },
+    {
+     "name": "about",
+     "uid": "t2",
+     "form": "tail",
+     "values": [
+      {
+       "kind": "text",
+       "key": "((hlA)), ((hlB))",
+       "uid": "t2"
+      }
+     ],
+     "rel": []
+    },
+    {
+     "name": "about",
+     "uid": "t3",
+     "form": "tail",
+     "values": [
+      {
+       "kind": "block",
+       "key": "hlA",
+       "uid": "t3"
+      },
+      {
+       "kind": "page",
+       "key": "Bridges",
+       "uid": "t3"
+      },
+      {
+       "kind": "page",
+       "key": "span",
+       "uid": "t3"
+      }
+     ],
+     "rel": []
+    },
+    {
+     "name": "about",
+     "uid": "t4",
+     "form": "tail",
+     "values": [
+      {
+       "kind": "text",
+       "key": "((hlA)) plus words",
+       "uid": "t4"
+      }
+     ],
+     "rel": []
+    }
+   ]
+  },
+  {
+   "name": "duplicates and order",
+   "note": {
+    "uid": "n4",
+    "string": "Steeping time matters",
+    "children": [
+     {
+      "uid": "d3",
+      "string": "about:: ((hlA))",
+      "children": [],
+      "order": 2
+     },
+     {
+      "uid": "d1",
+      "string": "about:: ((hlA)) ((hlA))",
+      "children": [],
+      "order": 0
+     },
+     {
+      "uid": "d2",
+      "string": "see::",
+      "children": [
+       {
+        "uid": "d2b",
+        "string": "((hlB))",
+        "children": [],
+        "order": 1
+       },
+       {
+        "uid": "d2a",
+        "string": "((hlA))",
+        "children": [],
+        "order": 0
+       }
+      ],
+      "order": 1
+     }
+    ]
+   },
+   "assertions": [
+    {
+     "name": "about",
+     "uid": "d1",
+     "form": "tail",
+     "values": [
+      {
+       "kind": "block",
+       "key": "hlA",
+       "uid": "d1"
+      },
+      {
+       "kind": "block",
+       "key": "hlA",
+       "uid": "d1"
+      }
+     ],
+     "rel": []
+    },
+    {
+     "name": "see",
+     "uid": "d2",
+     "form": "children",
+     "values": [
+      {
+       "kind": "block",
+       "key": "hlA",
+       "uid": "d2a"
+      },
+      {
+       "kind": "block",
+       "key": "hlB",
+       "uid": "d2b"
+      }
+     ],
+     "rel": []
+    },
+    {
+     "name": "about",
+     "uid": "d3",
+     "form": "tail",
+     "values": [
+      {
+       "kind": "block",
+       "key": "hlA",
+       "uid": "d3"
+      }
+     ],
+     "rel": []
+    }
+   ]
+  },
+  {
+   "name": "tail and children",
+   "note": {
+    "uid": "n5",
+    "string": "Suspension bridges sway",
+    "children": [
+     {
+      "uid": "k1",
+      "string": "about:: ((hlA))",
+      "children": [
+       {
+        "uid": "k1a",
+        "string": "((hlB))",
+        "children": [],
+        "order": 0
+       },
+       {
+        "uid": "k1b",
+        "string": "a comment",
+        "children": [],
+        "order": 1
+       }
+      ],
+      "order": 0
+     },
+     {
+      "uid": "k2",
+      "string": "see::",
+      "children": [
+       {
+        "uid": "k2a",
+        "string": "((hlC))",
+        "children": [],
+        "order": 0
+       },
+       {
+        "uid": "k2b",
+        "string": "plain text child",
+        "children": [],
+        "order": 1
+       },
+       {
+        "uid": "k2c",
+        "string": "role:: lead",
+        "children": [],
+        "order": 2
+       },
+       {
+        "uid": "k2d",
+        "string": "[[Page]] ((hlD))",
+        "children": [],
+        "order": 3
+       }
+      ],
+      "order": 1
+     }
+    ]
+   },
+   "assertions": [
+    {
+     "name": "about",
+     "uid": "k1",
+     "form": "tail",
+     "values": [
+      {
+       "kind": "block",
+       "key": "hlA",
+       "uid": "k1"
+      }
+     ],
+     "rel": []
+    },
+    {
+     "name": "see",
+     "uid": "k2",
+     "form": "children",
+     "values": [
+      {
+       "kind": "block",
+       "key": "hlC",
+       "uid": "k2a"
+      },
+      {
+       "kind": "node",
+       "key": "plain text child",
+       "uid": "k2b"
+      },
+      {
+       "kind": "page",
+       "key": "Page",
+       "uid": "k2d"
+      },
+      {
+       "kind": "block",
+       "key": "hlD",
+       "uid": "k2d"
+      }
+     ],
+     "rel": [
+      {
+       "name": "role",
+       "uid": "k2c",
+       "form": "tail",
+       "values": [
+        {
+         "kind": "text",
+         "key": "lead",
+         "uid": "k2c"
+        }
+       ],
+       "rel": []
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "reserved names",
+   "note": {
+    "uid": "n6",
+    "string": "Green tea notes",
+    "children": [
+     {
+      "uid": "r1",
+      "string": "BT_attrProject:: ((hlA))",
+      "children": [],
+      "order": 0
+     },
+     {
+      "uid": "r2",
+      "string": "quote:: some words",
+      "children": [],
+      "order": 1
+     },
+     {
+      "uid": "r3",
+      "string": "Quote:: ((hlB))",
+      "children": [],
+      "order": 2
+     },
+     {
+      "uid": "r4",
+      "string": "[[about]]:: ((hlC))",
+      "children": [],
+      "order": 3
+     }
+    ]
+   },
+   "assertions": [
+    {
+     "name": "BT_attrProject",
+     "uid": "r1",
+     "form": "tail",
+     "values": [
+      {
+       "kind": "block",
+       "key": "hlA",
+       "uid": "r1"
+      }
+     ],
+     "rel": []
+    },
+    {
+     "name": "quote",
+     "uid": "r2",
+     "form": "tail",
+     "values": [
+      {
+       "kind": "text",
+       "key": "some words",
+       "uid": "r2"
+      }
+     ],
+     "rel": []
+    },
+    {
+     "name": "Quote",
+     "uid": "r3",
+     "form": "tail",
+     "values": [
+      {
+       "kind": "block",
+       "key": "hlB",
+       "uid": "r3"
+      }
+     ],
+     "rel": []
+    },
+    {
+     "name": "about",
+     "uid": "r4",
+     "form": "tail",
+     "values": [
+      {
+       "kind": "block",
+       "key": "hlC",
+       "uid": "r4"
+      }
+     ],
+     "rel": []
+    }
+   ]
+  },
+  {
+   "name": "nested pass-through",
+   "note": {
+    "uid": "n7",
+    "string": "Cast iron kettles",
+    "children": [
+     {
+      "uid": "p1",
+      "string": "roam/meta::",
+      "children": [
+       {
+        "uid": "p1a",
+        "string": "roam/meta::",
+        "children": [
+         {
+          "uid": "p1a1",
+          "string": "deep:: ((hlA))",
+          "children": [],
+          "order": 0
+         }
+        ],
+        "order": 0
+       }
+      ],
+      "order": 0
+     },
+     {
+      "uid": "p2",
+      "string": "roam/meta:: inert ((hlB))",
+      "children": [],
+      "order": 1
+     }
+    ]
+   },
+   "assertions": [
+    {
+     "name": "deep",
+     "uid": "p1a1",
+     "form": "tail",
+     "values": [
+      {
+       "kind": "block",
+       "key": "hlA",
+       "uid": "p1a1"
+      }
+     ],
+     "rel": []
+    }
+   ]
+  },
+  {
+   "name": "empty bare and blank children",
+   "note": {
+    "uid": "n8",
+    "string": "Loose leaf or bags",
+    "children": [
+     {
+      "uid": "e1",
+      "string": "about::",
+      "children": [],
+      "order": 0
+     },
+     {
+      "uid": "e2",
+      "string": "see::",
+      "children": [
+       {
+        "uid": "e2a",
+        "string": "",
+        "children": [],
+        "order": 0
+       },
+       {
+        "uid": "e2b",
+        "string": "   ",
+        "children": [],
+        "order": 1
+       },
+       {
+        "uid": "e2c",
+        "string": "#.cls ((hlA))",
+        "children": [],
+        "order": 2
+       }
+      ],
+      "order": 1
+     }
+    ]
+   },
+   "assertions": [
+    {
+     "name": "about",
+     "uid": "e1",
+     "form": "empty",
+     "values": [],
+     "rel": []
+    },
+    {
+     "name": "see",
+     "uid": "e2",
+     "form": "children",
+     "values": [
+      {
+       "kind": "block",
+       "key": "hlA",
+       "uid": "e2c"
+      }
+     ],
+     "rel": []
+    }
+   ]
+  }
+ ]
+}

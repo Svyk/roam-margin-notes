@@ -43,12 +43,20 @@ export async function bundleEntry({
   return output.text;
 }
 
+// The extension's own rules, then the shared kit's stylesheet (one copy, every rule under .mgn-root).
+export async function renderCss(rootDirectory = defaultRoot) {
+  const own = await readFile(resolve(rootDirectory, "src/extension.css"), "utf8");
+  let kit = "";
+  try { kit = await readFile(resolve(rootDirectory, "src/kit/kit.css"), "utf8"); } catch { kit = ""; }
+  return kit ? `${own.replace(/\s*$/, "\n")}\n${kit}` : own;
+}
+
 export async function renderArtifacts(rootDirectory = defaultRoot) {
   const packageMetadata = JSON.parse(await readFile(resolve(rootDirectory, "package.json"), "utf8"));
   const banner = `/* Roam Margin Notes v${packageMetadata.version} | MIT | generated; edit src/ */`;
   return {
     javascript: await bundleEntry({ rootDirectory, banner }),
-    css: await readFile(resolve(rootDirectory, "src/extension.css"), "utf8"),
+    css: await renderCss(rootDirectory),
   };
 }
 

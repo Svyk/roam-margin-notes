@@ -176,3 +176,38 @@ test("Side view on a block with no children: update + create + focus child", asy
   assert.ok(focusCalls.some((f) => f.location["block-uid"] === "new-child-uid"), "focus the new child");
   await cleanup();
 });
+test("with a document, the margin commands register after the three Side view entries and unload removes everything", async () => {
+  const { createFakeWindow } = await import("./fake-dom.js");
+  const win = createFakeWindow();
+  const api = fakeExtensionApi();
+  globalThis.window = globalThis.window || {};
+  globalThis.window.roamAlphaAPI = fakeRoamAlphaAPI();
+  globalThis.document = win.document;
+  try {
+    const cleanup = await extension.onload({ extensionAPI: api, extension: { version: "page" } });
+    const adds = api.calls.filter(([name]) => name === "command:add").map(([, label]) => label);
+    assert.deepEqual(adds, [
+      "Margin Notes: Side view",
+      "Margin Notes: Toggle side view",
+      "Margin Notes: Note on selection",
+      "Margin Notes: Link note to…",
+      "Margin Notes: Link selected blocks to a new note",
+      "Margin Notes: Show links on this page",
+    ]);
+    assert.deepEqual([...api.blockContextMenuCommands.keys()], ["Side view", "Margin note", "Link note to…", "Link selected blocks to a new note", "Show links on this page"]);
+    assert.ok(api.calls.some(([name, title]) => name === "panel:create" && title === "Margin Notes"), "settings panel");
+    assert.deepEqual(api.calls.filter(([name]) => name === "setting:set").map(([, k, v]) => `${k}=${v}`), ["wrap-selection=true", "side-view-on-note=true", "fold-link-lines=true", "lines-on-hover=true"]);
+    assert.equal(win.RoamMarginNotes.apiVersion, 1);
+    assert.equal(win.RoamMarginNotes.version, "page");
+    assert.deepEqual(Object.keys(win.RoamMarginNotes).sort(), ["apiVersion", "coreRev", "link", "linksOf", "noteOnSelection", "notesFor", "relabel", "startLink", "unlink", "version"]);
+    assert.equal(win.document.body.querySelectorAll(".rmn-overlay").length, 1);
+    assert.equal(win.document.body.querySelector(".rmn-overlay").getAttribute("data-mgn-owner"), "roam-margin-notes");
+    await cleanup();
+    assert.equal(win.document.body.querySelectorAll(".rmn-overlay").length, 0);
+    assert.equal(win.RoamMarginNotes, undefined, "API removed on unload");
+    assert.equal(api.blockContextMenuCommands.size, 0);
+    assert.equal(api.calls.filter(([name]) => name === "command:remove").length, adds.length);
+  } finally {
+    delete globalThis.document;
+  }
+});

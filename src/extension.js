@@ -1,5 +1,6 @@
 import { createLifecycle } from "./lifecycle.js";
 import { installCommands } from "./commands.js";
+import { installMargin } from "./page/app.js";
 
 let activeLifecycle = null;
 
@@ -12,6 +13,8 @@ export async function onload({ extensionAPI, extension }) {
   const roamAlphaAPI = typeof window !== "undefined" ? window.roamAlphaAPI : undefined;
   try {
     await installCommands({ extensionAPI, roamAlphaAPI, lifecycle });
+    const doc = typeof document !== "undefined" ? document : null;
+    if (doc && roamAlphaAPI) await installMargin({ extensionAPI, roam: roamAlphaAPI, lifecycle, doc, version: extension?.version });
 
     console.info(`[roam-margin-notes] Loaded v${extension?.version || "development"}`);
   } catch (error) {

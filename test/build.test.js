@@ -13,6 +13,23 @@ const run = promisify(execFile);
 const root = new URL("../", import.meta.url);
 const rootPath = fileURLToPath(root);
 
+// Selectors of rules that set display: none and have a selector not under .mgn-root.
+function unscopedDisplayNone(css) {
+  const out = [];
+  const flat = css.replace(/\/\*[\s\S]*?\*\//g, "");
+  for (const block of flat.split("}")) {
+    const [selector, body = ""] = block.split("{");
+    if (!/display:\s*none/.test(body)) continue;
+    for (const sel of selector.split(",")) if (!/^\s*\.mgn-root[\s.:]/.test(sel)) out.push(sel.trim());
+  }
+  return out;
+}
+
+test("unscopedDisplayNone finds rules outside .mgn-root", () => {
+  assert.deepEqual(unscopedDisplayNone(".mgn-root .a { display: none; } .mgn-root.b{display:none}"), []);
+  assert.deepEqual(unscopedDisplayNone(".rmn-x { display: none; } .mgn-root .a, .b { display:none }"), [".rmn-x", ".b"]);
+});
+
 async function fixture(files) {
   const directory = await mkdtemp(resolve(tmpdir(), "roam-template-bundle-"));
   for (const [filename, content] of Object.entries(files)) {
@@ -40,10 +57,13 @@ test("build emits deterministic, matching browser ESM artifacts with a default e
   assert.doesNotMatch(rootJs, /rmn-root/);
   assert.doesNotMatch(rootJs, /display:\s*none/);
   assert.doesNotMatch(rootCss, /rmn-root/);
-  assert.doesNotMatch(rootCss, /display:\s*none/);
+  assert.deepEqual(unscopedDisplayNone(rootCss), [], "display: none only inside the kit's .mgn-root rules");
+  const kitCss = await readFile(new URL("../src/kit/kit.css", import.meta.url), "utf8");
+  assert.equal(rootCss.split(kitCss).length, 2, "the kit stylesheet is appended exactly once");
+  assert.ok(rootCss.indexOf(kitCss) > rootCss.indexOf(".rmn-overlay"), "after the extension's own rules");
   const rebuilt = await bundleEntry({
     rootDirectory: rootPath,
-    banner: "/* Roam Margin Notes v0.2.0 | MIT | generated; edit src/ */",
+    banner: "/* Roam Margin Notes v0.3.0 | MIT | generated; edit src/ */",
   });
   assert.equal(rebuilt, rootJs);
 

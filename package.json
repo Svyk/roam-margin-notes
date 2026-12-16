@@ -1,8 +1,8 @@
 {
   "name": "roam-margin-notes",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
-  "description": "One-gesture native Side view (Tufte sidenotes via svy-theme).",
+  "description": "Margin notes through Roam's Side view: link one note to several highlights, each link with a label.",
   "type": "module",
   "main": "extension.js",
   "scripts": {

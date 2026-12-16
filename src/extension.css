@@ -1,1 +1,111 @@
-/* Look comes from svy-theme .rm-block--side. */
+/* Look comes from svy-theme .rm-block--side. Page layer: every rule is on an rmn- element this extension creates. */
+
+.rmn-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 30;
+}
+
+.rmn-overlay > .mgn-pick-dock,
+.rmn-overlay > .mgn-editor,
+.rmn-overlay > .rmn-pop {
+  pointer-events: auto;
+}
+
+.rmn-toast {
+  position: absolute;
+  left: 50%;
+  bottom: 28px;
+  max-width: 420px;
+  padding: 6px 12px;
+  border: 1px solid var(--mgn-rule);
+  border-radius: 4px;
+  background: var(--mgn-panel);
+  box-shadow: var(--mgn-shadow);
+  color: var(--mgn-ink);
+  font-size: 13px;
+  line-height: 1.4;
+  opacity: 0;
+  transform: translateX(-50%);
+  transition: opacity 150ms ease;
+}
+
+.rmn-toast.rmn-toast--on {
+  opacity: 1;
+}
+
+.rmn-chiphost {
+  display: block;
+  margin: 2px 0 0;
+  cursor: default;
+  user-select: none;
+}
+
+.rmn-chip--hl > .mgn-chip__target {
+  box-shadow: inset 0 -0.45em 0 var(--mgn-chip-hl, transparent);
+}
+
+/* In a narrow list the preview is two lines: a thin line in the colour follows the words, under the letters so they stay
+   readable in a dark theme, instead of one band under the box. */
+@container mgn-chips (max-width: 14.99em) {
+  .rmn-chip--hl > .mgn-chip__target {
+    box-shadow: none;
+  }
+
+  .rmn-chip--hl > .mgn-chip__target > .mgn-chip__text {
+    text-decoration-line: underline;
+    text-decoration-color: var(--mgn-chip-hl, transparent);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 2px;
+  }
+}
+
+.rmn-chip__fixed {
+  cursor: pointer;
+}
+
+.rmn-pop {
+  position: absolute;
+  min-width: 180px;
+  max-width: 320px;
+  padding: 4px 0;
+  border: 1px solid var(--mgn-rule);
+  border-radius: 4px;
+  background: var(--mgn-panel);
+  box-shadow: var(--mgn-shadow);
+  color: var(--mgn-ink);
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+
+.rmn-pop__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.rmn-pop__note {
+  display: block;
+  width: 100%;
+  padding: 4px 10px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.rmn-pop__note:hover,
+.rmn-pop__note:focus-visible {
+  background: var(--mgn-wash);
+}
+
+.rmn-pop__label {
+  font-style: italic;
+  color: var(--mgn-accent);
+}
